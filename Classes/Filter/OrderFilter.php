@@ -24,7 +24,7 @@ class OrderFilter extends AbstractFilter implements OpenApiSupportingFilterInter
     /**
      * @return Parameter[]
      */
-    public static function getOpenApiParameters(ApiFilter $apiFilter): array
+    public function getOpenApiParameters(ApiFilter $apiFilter): array
     {
         return [
             Parameter::create()

@@ -44,7 +44,8 @@ class ApiResourceRepositoryTest extends FunctionalTestCase
         $apiResourceRepository = new ApiResourceRepository(
             $this->cacheManager,
             $this->reflectionService,
-            $this->apiResourceFactory
+            $this->apiResourceFactory,
+            []
         );
 
         // iterator_to_arrays converts the Generator object to an array because Generator can not be serialized

@@ -6,11 +6,13 @@ namespace SourceBroker\T3api\Serializer\Handler;
 
 use JMS\Serializer\DeserializationContext;
 use JMS\Serializer\Visitor\DeserializationVisitorInterface;
+use SourceBroker\T3api\Attribute\AsSerializerHandler;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\DomainObject\AbstractDomainObject;
 use TYPO3\CMS\Extbase\Persistence\Generic\PersistenceManager;
 
+#[AsSerializerHandler(priority: 30)]
 class CurrentFeUserHandler extends AbstractHandler implements DeserializeHandlerInterface
 {
     /**

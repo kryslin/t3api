@@ -6,11 +6,18 @@ namespace SourceBroker\T3api\OperationHandler;
 
 use Psr\Http\Message\ResponseInterface;
 use SourceBroker\T3api\Domain\Model\OperationInterface;
+use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\HttpFoundation\Request;
 
+/**
+ * Handlers are selected by priority (#[AsTaggedItem(priority: ...)]), the first one supporting the operation handles it.
+ */
+#[AutoconfigureTag(OperationHandlerInterface::TAG_NAME)]
 interface OperationHandlerInterface
 {
-    public static function supports(OperationInterface $operation, Request $request): bool;
+    public const TAG_NAME = 't3api.operation_handler';
+
+    public function supports(OperationInterface $operation, Request $request): bool;
 
     /**
      * @return mixed

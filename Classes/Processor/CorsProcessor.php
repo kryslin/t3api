@@ -6,8 +6,10 @@ namespace SourceBroker\T3api\Processor;
 
 use Psr\Http\Message\ResponseInterface;
 use SourceBroker\T3api\Service\CorsService;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\HttpFoundation\Request;
 
+#[AsTaggedItem(priority: 100)]
 class CorsProcessor implements ProcessorInterface
 {
     public function __construct(private readonly ?CorsService $corsService) {}

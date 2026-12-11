@@ -7,8 +7,10 @@ namespace SourceBroker\T3api\OperationHandler;
 use Psr\Http\Message\ResponseInterface;
 use SourceBroker\T3api\Domain\Model\OperationInterface;
 use SourceBroker\T3api\Exception\MethodNotAllowedException;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\HttpFoundation\Request;
 
+#[AsTaggedItem(priority: -9999)]
 class ItemMethodNotAllowedOperationHandler extends AbstractItemOperationHandler
 {
     /**

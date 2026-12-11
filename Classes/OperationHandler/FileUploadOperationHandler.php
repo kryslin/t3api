@@ -14,15 +14,17 @@ use SourceBroker\T3api\Serializer\ContextBuilder\DeserializationContextBuilder;
 use SourceBroker\T3api\Service\FileUploadService;
 use SourceBroker\T3api\Service\SerializerService;
 use SourceBroker\T3api\Service\ValidationService;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\HttpFoundation\Request;
 use TYPO3\CMS\Core\Resource\Exception;
 use TYPO3\CMS\Extbase\Domain\Model\File;
 
+#[AsTaggedItem(priority: -400)]
 class FileUploadOperationHandler extends AbstractCollectionOperationHandler
 {
     protected FileUploadService $fileUploadService;
 
-    public static function supports(OperationInterface $operation, Request $request): bool
+    public function supports(OperationInterface $operation, Request $request): bool
     {
         return parent::supports($operation, $request)
             && $operation->isMethodPost()

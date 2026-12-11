@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace SourceBroker\T3api\Domain\Repository;
 
-use SourceBroker\T3api\Configuration\Configuration;
 use SourceBroker\T3api\Domain\Model\ApiResource;
 use SourceBroker\T3api\Factory\ApiResourceFactory;
+use SourceBroker\T3api\Provider\ApiResourcePath\ApiResourcePathProvider;
 use SourceBroker\T3api\Service\ApiYamlConfigurationReader;
 use SourceBroker\T3api\Service\ReflectionService;
 use SourceBroker\T3api\Service\RouteService;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 use TYPO3\CMS\Extbase\DomainObject\AbstractDomainObject;
@@ -26,10 +27,15 @@ class ApiResourceRepository
      */
     protected array $apiResourcesByCacheIdentifier = [];
 
+    /**
+     * @param iterable<ApiResourcePathProvider> $apiResourcePathProviders
+     */
     public function __construct(
         protected readonly CacheManager $cacheManager,
         protected readonly ReflectionService $reflectionService,
         protected readonly ApiResourceFactory $apiResourceFactory,
+        #[AutowireIterator(ApiResourcePathProvider::TAG_NAME)]
+        protected readonly iterable $apiResourcePathProviders,
         protected readonly ApiYamlConfigurationReader $apiYamlConfigurationReader = new ApiYamlConfigurationReader()
     ) {
         $this->cache = $cacheManager->getCache('t3api');
@@ -101,7 +107,7 @@ class ApiResourceRepository
      */
     protected function getAllDomainModelClassNames(): iterable
     {
-        foreach (Configuration::getApiResourcePathProviders() as $apiResourcePathProvider) {
+        foreach ($this->apiResourcePathProviders as $apiResourcePathProvider) {
             foreach ($apiResourcePathProvider->getAll() as $domainModelClassFile) {
                 $className = $this->reflectionService->getClassNameFromFile($domainModelClassFile);
                 if ($className !== null && $className !== '') {

@@ -6,7 +6,6 @@ namespace SourceBroker\T3api\Dispatcher;
 
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ResponseInterface;
-use SourceBroker\T3api\Configuration\Configuration;
 use SourceBroker\T3api\Domain\Model\OperationInterface;
 use SourceBroker\T3api\Domain\Repository\ApiResourceRepository;
 use SourceBroker\T3api\Event\AfterProcessOperationEvent;
@@ -17,12 +16,12 @@ use SourceBroker\T3api\Serializer\ContextBuilder\DeserializationContextBuilder;
 use SourceBroker\T3api\Serializer\ContextBuilder\SerializationContextBuilder;
 use SourceBroker\T3api\Service\OperationResponseCache;
 use SourceBroker\T3api\Service\SerializerService;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Exception\MethodNotAllowedException as SymfonyMethodNotAllowedException;
 use Symfony\Component\Routing\Exception\ResourceNotFoundException as SymfonyResourceNotFoundException;
 use Symfony\Component\Routing\Matcher\UrlMatcher;
 use Symfony\Component\Routing\RequestContext;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 abstract class AbstractDispatcher
 {
@@ -38,13 +37,27 @@ abstract class AbstractDispatcher
 
     protected OperationResponseCache $operationResponseCache;
 
+    /**
+     * @var iterable<OperationHandlerInterface>
+     */
+    protected iterable $operationHandlers;
+
+    /**
+     * @var iterable<ProcessorInterface>
+     */
+    protected iterable $processors;
+
     public function __construct(
         SerializerService $serializerService,
         ApiResourceRepository $apiResourceRepository,
         SerializationContextBuilder $serializationContextBuilder,
         DeserializationContextBuilder $deserializationContextBuilder,
         EventDispatcherInterface $eventDispatcherInterface,
-        OperationResponseCache $operationResponseCache
+        OperationResponseCache $operationResponseCache,
+        #[AutowireIterator(OperationHandlerInterface::TAG_NAME)]
+        iterable $operationHandlers,
+        #[AutowireIterator(ProcessorInterface::TAG_NAME)]
+        iterable $processors
     ) {
         $this->serializerService = $serializerService;
         $this->apiResourceRepository = $apiResourceRepository;
@@ -52,6 +65,8 @@ abstract class AbstractDispatcher
         $this->deserializationContextBuilder = $deserializationContextBuilder;
         $this->eventDispatcher = $eventDispatcherInterface;
         $this->operationResponseCache = $operationResponseCache;
+        $this->operationHandlers = $operationHandlers;
+        $this->processors = $processors;
     }
 
     /**
@@ -63,6 +78,8 @@ abstract class AbstractDispatcher
         Request $request,
         ?ResponseInterface &$response = null
     ): string {
+        self::assertNoExtensionListsInExtconf();
+
         foreach ($this->apiResourceRepository->getAll() as $apiResource) {
             try {
                 $matchedRoute = (new UrlMatcher($apiResource->getRoutes(), $requestContext))
@@ -113,9 +130,9 @@ abstract class AbstractDispatcher
         ?ResponseInterface &$response = null,
         mixed &$result = null
     ): string {
-        $handlers = $this->getHandlersSupportingOperation($operation, $request);
+        $handler = $this->getHandlerSupportingOperation($operation, $request);
 
-        if ($handlers === []) {
+        if ($handler === null) {
             throw new \RuntimeException(
                 sprintf(
                     'Could not handle operation. Operation `%s` is unknown',
@@ -125,8 +142,6 @@ abstract class AbstractDispatcher
             );
         }
 
-        /** @var OperationHandlerInterface $handler */
-        $handler = GeneralUtility::makeInstance(array_shift($handlers));
         $result = $handler->handle($operation, $request, $route, $response);
 
         $afterProcessOperationEvent = new AfterProcessOperationEvent(
@@ -144,47 +159,57 @@ abstract class AbstractDispatcher
             );
     }
 
-    protected function getHandlersSupportingOperation(OperationInterface $operation, Request $request): array
+    protected function getHandlerSupportingOperation(OperationInterface $operation, Request $request): ?OperationHandlerInterface
     {
-        return array_filter(
-            Configuration::getOperationHandlers(),
-            static function (string $operationHandlerClass) use ($operation, $request) {
-                if (!is_subclass_of($operationHandlerClass, OperationHandlerInterface::class, true)) {
-                    throw new \RuntimeException(
-                        sprintf(
-                            'Operation handler `%s` needs to be an instance of `%s`',
-                            $operationHandlerClass,
-                            OperationHandlerInterface::class
-                        ),
-                        1591018489732
-                    );
-                }
-
-                return call_user_func($operationHandlerClass . '::supports', $operation, $request);
+        foreach ($this->operationHandlers as $operationHandler) {
+            if ($operationHandler->supports($operation, $request)) {
+                return $operationHandler;
             }
-        );
+        }
+
+        return null;
     }
 
     protected function callProcessors(Request $request, ResponseInterface &$response): void
     {
-        array_filter(
-            Configuration::getProcessors(),
-            static function (string $processorClass) use ($request, &$response) {
-                if (!is_subclass_of($processorClass, ProcessorInterface::class, true)) {
-                    throw new \RuntimeException(
-                        sprintf(
-                            'Process `%s` needs to be an instance of `%s`',
-                            $processorClass,
-                            ProcessorInterface::class
-                        ),
-                        1603705384
-                    );
-                }
+        foreach ($this->processors as $processor) {
+            $processor->process($request, $response);
+        }
+    }
 
-                /** @var ProcessorInterface $processor */
-                $processor = GeneralUtility::makeInstance($processorClass);
-                $processor->process($request, $response);
+    /**
+     * Lists of classes in EXTCONF are not read since t3api 6.0 - an entry left there would silently disable
+     * e.g. a processor, so it stops the request instead.
+     */
+    protected static function assertNoExtensionListsInExtconf(): void
+    {
+        $listKeys = [
+            'operationHandlers',
+            'processors',
+            'apiResourcePathProviders',
+            'serializerHandlers',
+            'serializerSubscribers',
+            'serializerObjectConstructors',
+        ];
+        foreach ($listKeys as $listKey) {
+            $classes = $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api'][$listKey] ?? [];
+            if ($classes === []) {
+                continue;
             }
-        );
+
+            throw new \LogicException(
+                sprintf(
+                    '`$GLOBALS[\'TYPO3_CONF_VARS\'][\'EXTCONF\'][\'t3api\'][\'%s\']` is not supported since t3api 6.0, '
+                    . 'register %s as tagged services instead (see "Upgrading from 5.x" in the documentation).',
+                    $listKey,
+                    implode(', ', array_map(
+                        static fn(int|string $key, mixed $value): string => '`' . (is_string($key) ? $key : $value) . '`',
+                        array_keys((array)$classes),
+                        (array)$classes
+                    ))
+                ),
+                1797026851001
+            );
+        }
     }
 }

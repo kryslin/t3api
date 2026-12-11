@@ -10,15 +10,17 @@ use SourceBroker\T3api\Domain\Model\OperationInterface;
 use SourceBroker\T3api\Exception\OperationNotAllowedException;
 use SourceBroker\T3api\Exception\ResourceNotFoundException;
 use SourceBroker\T3api\Exception\ValidationException;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\HttpFoundation\Request;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\DomainObject\AbstractDomainObject;
 use TYPO3\CMS\Extbase\Persistence\Exception\UnknownObjectException;
 use TYPO3\CMS\Extbase\Persistence\Generic\PersistenceManager;
 
+#[AsTaggedItem(priority: -500)]
 class ItemPatchOperationHandler extends AbstractItemOperationHandler
 {
-    public static function supports(OperationInterface $operation, Request $request): bool
+    public function supports(OperationInterface $operation, Request $request): bool
     {
         return parent::supports($operation, $request) && $operation->isMethodPatch();
     }

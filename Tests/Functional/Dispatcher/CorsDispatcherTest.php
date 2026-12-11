@@ -6,14 +6,7 @@ namespace SourceBroker\T3api\Tests\Functional\Dispatcher;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ResponseInterface;
-use SourceBroker\T3api\Dispatcher\Bootstrap;
-use SourceBroker\T3api\Domain\Repository\ApiResourceRepository;
-use SourceBroker\T3api\Serializer\ContextBuilder\DeserializationContextBuilder;
-use SourceBroker\T3api\Serializer\ContextBuilder\SerializationContextBuilder;
-use SourceBroker\T3api\Service\OperationResponseCache;
-use SourceBroker\T3api\Service\SerializerService;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Extbase\Persistence\PersistenceManagerInterface;
 
@@ -138,14 +131,7 @@ class CorsDispatcherTest extends AbstractDispatcherTestCase
     private function dispatch(string $method, string $path, array $headers = []): ResponseInterface
     {
         // Each call models a separate HTTP request, with a fresh response body.
-        $dispatcher = new Bootstrap(
-            $this->get(SerializerService::class),
-            $this->get(ApiResourceRepository::class),
-            $this->get(SerializationContextBuilder::class),
-            $this->get(DeserializationContextBuilder::class),
-            $this->get(EventDispatcherInterface::class),
-            $this->get(OperationResponseCache::class)
-        );
+        $dispatcher = $this->createBootstrap();
         $request = new ServerRequest('https://example.com' . $path, $method);
         foreach ($headers as $name => $value) {
             $request = $request->withHeader($name, $value);

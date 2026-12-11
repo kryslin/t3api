@@ -6,18 +6,12 @@ namespace SourceBroker\T3api\Tests\Functional\Dispatcher;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use SourceBroker\T3api\Dispatcher\Bootstrap;
 use SourceBroker\T3api\Domain\Model\ApiFilter;
 use SourceBroker\T3api\Domain\Model\CollectionOperation;
-use SourceBroker\T3api\Domain\Repository\ApiResourceRepository;
 use SourceBroker\T3api\Exception\BadRequestException;
 use SourceBroker\T3api\Filter\DistanceFilter;
-use SourceBroker\T3api\Serializer\ContextBuilder\DeserializationContextBuilder;
-use SourceBroker\T3api\Serializer\ContextBuilder\SerializationContextBuilder;
-use SourceBroker\T3api\Service\OperationResponseCache;
 use SourceBroker\T3api\Service\RequestLanguageService;
 use SourceBroker\T3api\Service\SerializerService;
 use T3apiTests\FunctionalTest\Domain\Model\Product;
@@ -160,14 +154,7 @@ class BadRequestDispatcherTest extends AbstractDispatcherTestCase
 
     private function dispatch(ServerRequestInterface $request): ResponseInterface
     {
-        $dispatcher = new Bootstrap(
-            $this->get(SerializerService::class),
-            $this->get(ApiResourceRepository::class),
-            $this->get(SerializationContextBuilder::class),
-            $this->get(DeserializationContextBuilder::class),
-            $this->get(EventDispatcherInterface::class),
-            $this->get(OperationResponseCache::class)
-        );
+        $dispatcher = $this->createBootstrap();
 
         return $dispatcher->process($request);
     }

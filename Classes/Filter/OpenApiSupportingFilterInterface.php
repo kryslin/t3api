@@ -12,5 +12,5 @@ interface OpenApiSupportingFilterInterface
     /**
      * @return Parameter[]
      */
-    public static function getOpenApiParameters(ApiFilter $apiFilter): array;
+    public function getOpenApiParameters(ApiFilter $apiFilter): array;
 }

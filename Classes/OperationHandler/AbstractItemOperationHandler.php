@@ -14,7 +14,7 @@ use TYPO3\CMS\Extbase\DomainObject\AbstractDomainObject;
 
 abstract class AbstractItemOperationHandler extends AbstractOperationHandler
 {
-    public static function supports(OperationInterface $operation, Request $request): bool
+    public function supports(OperationInterface $operation, Request $request): bool
     {
         return $operation instanceof ItemOperation;
     }

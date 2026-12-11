@@ -4,7 +4,14 @@ declare(strict_types=1);
 
 namespace SourceBroker\T3api\Tests\Functional\Dispatcher;
 
+use Psr\EventDispatcher\EventDispatcherInterface;
 use SourceBroker\T3api\Dispatcher\Bootstrap;
+use SourceBroker\T3api\Domain\Repository\ApiResourceRepository;
+use SourceBroker\T3api\Processor\ProcessorInterface;
+use SourceBroker\T3api\Serializer\ContextBuilder\DeserializationContextBuilder;
+use SourceBroker\T3api\Serializer\ContextBuilder\SerializationContextBuilder;
+use SourceBroker\T3api\Service\OperationResponseCache;
+use SourceBroker\T3api\Service\SerializerService;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 use Symfony\Component\Routing\RequestContext;
 use TYPO3\CMS\Core\Configuration\SiteWriter;
@@ -68,6 +75,29 @@ abstract class AbstractDispatcherTestCase extends FunctionalTestCase
 
         return $this->get(Bootstrap::class)
             ->processOperationByRequest($requestContext, $symfonyRequest, $response);
+    }
+
+    /**
+     * Bootstrap keeps the response, so a request with a fresh response needs a new instance. Operation handlers and
+     * processors are the ones of the container, additional processors are called after them.
+     */
+    protected function createBootstrap(ProcessorInterface ...$additionalProcessors): Bootstrap
+    {
+        $bootstrap = $this->get(Bootstrap::class);
+
+        return new Bootstrap(
+            $this->get(SerializerService::class),
+            $this->get(ApiResourceRepository::class),
+            $this->get(SerializationContextBuilder::class),
+            $this->get(DeserializationContextBuilder::class),
+            $this->get(EventDispatcherInterface::class),
+            $this->get(OperationResponseCache::class),
+            (new \ReflectionProperty(Bootstrap::class, 'operationHandlers'))->getValue($bootstrap),
+            [
+                ...(new \ReflectionProperty(Bootstrap::class, 'processors'))->getValue($bootstrap),
+                ...$additionalProcessors,
+            ]
+        );
     }
 
     private function writeSiteConfiguration(): void

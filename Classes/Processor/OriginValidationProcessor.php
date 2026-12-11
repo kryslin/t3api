@@ -7,6 +7,7 @@ namespace SourceBroker\T3api\Processor;
 use Psr\Http\Message\ResponseInterface;
 use SourceBroker\T3api\Exception\OriginNotAllowedException;
 use SourceBroker\T3api\Service\CorsService;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -16,6 +17,7 @@ use Symfony\Component\HttpFoundation\Request;
  *
  * Browsers send `Origin` with every such request; requests without it (e.g. server-to-server) are not affected.
  */
+#[AsTaggedItem(priority: 90)]
 class OriginValidationProcessor implements ProcessorInterface
 {
     public function __construct(private readonly CorsService $corsService) {}

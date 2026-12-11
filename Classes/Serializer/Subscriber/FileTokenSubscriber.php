@@ -11,6 +11,7 @@ use JMS\Serializer\EventDispatcher\ObjectEvent;
 use JMS\Serializer\JsonSerializationVisitor;
 use JMS\Serializer\Metadata\PropertyMetadata;
 use JMS\Serializer\Metadata\StaticPropertyMetadata;
+use SourceBroker\T3api\Attribute\AsSerializerSubscriber;
 use SourceBroker\T3api\Service\FileTokenService;
 use TYPO3\CMS\Core\Resource\File as CoreFile;
 use TYPO3\CMS\Extbase\Domain\Model\File as ExtbaseFile;
@@ -21,6 +22,7 @@ use TYPO3\CMS\Extbase\Domain\Model\File as ExtbaseFile;
  * `normalizationContext` (e.g. files offered for selection). Nested files are serialized by `FileReferenceHandler`,
  * which adds the token itself.
  */
+#[AsSerializerSubscriber(priority: 10)]
 class FileTokenSubscriber implements EventSubscriberInterface
 {
     public const CONTEXT_ATTRIBUTE = 'fileTokens';

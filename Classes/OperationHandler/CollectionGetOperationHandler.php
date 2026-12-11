@@ -9,12 +9,14 @@ use SourceBroker\T3api\Configuration\Configuration;
 use SourceBroker\T3api\Domain\Model\CollectionOperation;
 use SourceBroker\T3api\Domain\Model\OperationInterface;
 use SourceBroker\T3api\Response\AbstractCollectionResponse;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\HttpFoundation\Request;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
+#[AsTaggedItem(priority: -500)]
 class CollectionGetOperationHandler extends AbstractCollectionOperationHandler
 {
-    public static function supports(OperationInterface $operation, Request $request): bool
+    public function supports(OperationInterface $operation, Request $request): bool
     {
         return parent::supports($operation, $request) && $operation->isMethodGet();
     }

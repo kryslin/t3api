@@ -21,7 +21,7 @@ class SearchFilter extends AbstractFilter implements OpenApiSupportingFilterInte
     /**
      * @return Parameter[]
      */
-    public static function getOpenApiParameters(ApiFilter $apiFilter): array
+    public function getOpenApiParameters(ApiFilter $apiFilter): array
     {
         return [
             Parameter::create()

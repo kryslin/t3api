@@ -16,6 +16,7 @@ use SourceBroker\T3api\Exception\InvalidPaginationParameterException;
 use SourceBroker\T3api\Exception\OperationNotAllowedException;
 use SourceBroker\T3api\Exception\ResourceNotFoundException;
 use SourceBroker\T3api\Exception\ValidationException;
+use SourceBroker\T3api\Filter\FilterLocator;
 use SourceBroker\T3api\Filter\OpenApiSupportingFilterInterface;
 use SourceBroker\T3api\OpenApi\Exceptions\InvalidArgumentException as OasInvalidArgumentException;
 use SourceBroker\T3api\OpenApi\Objects\Components;
@@ -213,7 +214,9 @@ class OpenApiBuilder
                 continue;
             }
 
-            $filterParameters = call_user_func([$filter->getFilterClass(), 'getOpenApiParameters'], $filter);
+            /** @var OpenApiSupportingFilterInterface $filterInstance */
+            $filterInstance = GeneralUtility::makeInstance(FilterLocator::class)->get($filter->getFilterClass());
+            $filterParameters = $filterInstance->getOpenApiParameters($filter);
 
             /** @var Parameter $filterParameter */
             foreach ($filterParameters as $filterParameter) {

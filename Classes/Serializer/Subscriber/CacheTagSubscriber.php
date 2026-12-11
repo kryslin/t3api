@@ -7,10 +7,12 @@ namespace SourceBroker\T3api\Serializer\Subscriber;
 use JMS\Serializer\EventDispatcher\Events;
 use JMS\Serializer\EventDispatcher\EventSubscriberInterface;
 use JMS\Serializer\EventDispatcher\ObjectEvent;
+use SourceBroker\T3api\Attribute\AsSerializerSubscriber;
 use SourceBroker\T3api\Service\CacheTagCollector;
 use TYPO3\CMS\Extbase\DomainObject\AbstractDomainObject;
 use TYPO3\CMS\Extbase\Persistence\Generic\Mapper\DataMapper;
 
+#[AsSerializerSubscriber(priority: 20)]
 class CacheTagSubscriber implements EventSubscriberInterface
 {
     public function __construct(

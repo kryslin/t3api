@@ -10,9 +10,11 @@ use SourceBroker\T3api\Serializer\ContextBuilder\DeserializationContextBuilder;
 use SourceBroker\T3api\Service\CorsService;
 use SourceBroker\T3api\Service\SerializerService;
 use SourceBroker\T3api\Service\ValidationService;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\HttpFoundation\Request;
 use TYPO3\CMS\Core\Http\Response;
 
+#[AsTaggedItem(priority: 10500)]
 class OptionsOperationHandler extends AbstractOperationHandler
 {
     private readonly ?CorsService $corsService;
@@ -35,7 +37,7 @@ class OptionsOperationHandler extends AbstractOperationHandler
         $this->corsService = $corsService;
     }
 
-    public static function supports(OperationInterface $operation, Request $request): bool
+    public function supports(OperationInterface $operation, Request $request): bool
     {
         return $request->getMethod() === Request::METHOD_OPTIONS;
     }

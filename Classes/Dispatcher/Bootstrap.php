@@ -13,6 +13,8 @@ use SourceBroker\T3api\Domain\Repository\ApiResourceRepository;
 use SourceBroker\T3api\Exception\BadRequestException;
 use SourceBroker\T3api\Exception\ExceptionInterface;
 use SourceBroker\T3api\Exception\InternalServerErrorException;
+use SourceBroker\T3api\OperationHandler\OperationHandlerInterface;
+use SourceBroker\T3api\Processor\ProcessorInterface;
 use SourceBroker\T3api\Serializer\ContextBuilder\DeserializationContextBuilder;
 use SourceBroker\T3api\Serializer\ContextBuilder\SerializationContextBuilder;
 use SourceBroker\T3api\Service\FileTokenServiceTrait;
@@ -21,6 +23,7 @@ use SourceBroker\T3api\Service\RequestLanguageService;
 use SourceBroker\T3api\Service\RouteService;
 use SourceBroker\T3api\Service\SerializerService;
 use Symfony\Bridge\PsrHttpMessage\Factory\HttpFoundationFactory;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\Routing\Exception\ResourceNotFoundException;
 use Symfony\Component\Routing\Matcher\UrlMatcher;
@@ -45,7 +48,11 @@ class Bootstrap extends AbstractDispatcher implements LoggerAwareInterface
         SerializationContextBuilder $serializationContextBuilder,
         DeserializationContextBuilder $deserializationContextBuilder,
         EventDispatcherInterface $eventDispatcherInterface,
-        OperationResponseCache $operationResponseCache
+        OperationResponseCache $operationResponseCache,
+        #[AutowireIterator(OperationHandlerInterface::TAG_NAME)]
+        iterable $operationHandlers,
+        #[AutowireIterator(ProcessorInterface::TAG_NAME)]
+        iterable $processors
     ) {
         parent::__construct(
             $serializerService,
@@ -54,6 +61,8 @@ class Bootstrap extends AbstractDispatcher implements LoggerAwareInterface
             $deserializationContextBuilder,
             $eventDispatcherInterface,
             $operationResponseCache,
+            $operationHandlers,
+            $processors,
         );
         $this->response = new Response('php://temp', 200, ['Content-Type' => 'application/ld+json']);
         $this->httpFoundationFactory = GeneralUtility::makeInstance(HttpFoundationFactory::class);

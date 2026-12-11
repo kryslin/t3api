@@ -8,27 +8,18 @@ use JMS\Serializer\Construction\ObjectConstructorInterface;
 use JMS\Serializer\DeserializationContext;
 use JMS\Serializer\Metadata\ClassMetadata;
 use JMS\Serializer\Visitor\DeserializationVisitorInterface;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
+use SourceBroker\T3api\Attribute\AsSerializerObjectConstructor;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 class ObjectConstructorChain implements ObjectConstructorInterface
 {
     /**
-     * @var string[]
+     * @param iterable<ObjectConstructorInterface> $constructors
      */
-    protected $constructors = [];
-
-    /**
-     * @var ObjectConstructorInterface[]|null
-     */
-    protected $constructorsInstances;
-
-    /**
-     * @param string[] $constructors
-     */
-    public function __construct($constructors)
-    {
-        $this->constructors = $constructors;
-    }
+    public function __construct(
+        #[AutowireIterator(AsSerializerObjectConstructor::TAG_NAME)]
+        protected readonly iterable $constructors
+    ) {}
 
     /**
      * @inheritDoc
@@ -40,7 +31,7 @@ class ObjectConstructorChain implements ObjectConstructorInterface
         array $type,
         DeserializationContext $context
     ): ?object {
-        foreach ($this->getConstructorsInstances() as $constructor) {
+        foreach ($this->constructors as $constructor) {
             $object = $constructor->construct($visitor, $metadata, $data, $type, $context);
 
             if ($object !== null) {
@@ -49,20 +40,5 @@ class ObjectConstructorChain implements ObjectConstructorInterface
         }
 
         throw new \RuntimeException(sprintf('Could not construct object `%s`', $metadata->name), 1577822761813);
-    }
-
-    /**
-     * @return ObjectConstructorInterface[]
-     */
-    protected function getConstructorsInstances(): array
-    {
-        if ($this->constructorsInstances === null) {
-            $this->constructorsInstances = [];
-            foreach ($this->constructors as $constructor) {
-                $this->constructorsInstances[] = GeneralUtility::makeInstance($constructor);
-            }
-        }
-
-        return $this->constructorsInstances;
     }
 }

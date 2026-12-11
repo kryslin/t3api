@@ -7,7 +7,7 @@ namespace SourceBroker\T3api\Domain\Repository;
 use SourceBroker\T3api\Domain\Model\ApiFilter;
 use SourceBroker\T3api\Domain\Model\CollectionOperation;
 use SourceBroker\T3api\Domain\Model\OperationInterface;
-use SourceBroker\T3api\Filter\FilterInterface;
+use SourceBroker\T3api\Filter\FilterLocator;
 use SourceBroker\T3api\Filter\QueryModifierInterface;
 use SourceBroker\T3api\Filter\StatementQueryBuilderProvider;
 use SourceBroker\T3api\Security\FilterAccessChecker;
@@ -34,6 +34,7 @@ class CommonRepository
     public function __construct(
         protected readonly PersistenceManagerInterface $persistenceManager,
         protected readonly FilterAccessChecker $filterAccessChecker,
+        protected readonly FilterLocator $filterLocator,
         protected readonly Typo3QuerySettings $defaultQuerySettings
     ) {}
 
@@ -97,8 +98,7 @@ class CommonRepository
         foreach ($apiFilters as $apiFilter) {
             $parameterName = $apiFilter->getParameterName();
 
-            /** @var FilterInterface $filter */
-            $filter = GeneralUtility::makeInstance($apiFilter->getFilterClass());
+            $filter = $this->filterLocator->get($apiFilter->getFilterClass());
             $constraint = $filter->filterProperty(
                 $apiFilter->getProperty(),
                 $queryParams[$parameterName],

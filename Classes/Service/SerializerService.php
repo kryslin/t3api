@@ -21,12 +21,15 @@ use JMS\Serializer\Type\Parser;
 use Metadata\Cache\FileCache;
 use Metadata\MetadataFactory;
 use Metadata\MetadataFactoryInterface;
+use SourceBroker\T3api\Attribute\AsSerializerHandler;
+use SourceBroker\T3api\Attribute\AsSerializerSubscriber;
 use SourceBroker\T3api\Serializer\Accessor\AccessorStrategy;
 use SourceBroker\T3api\Serializer\Construction\ObjectConstructorChain;
 use SourceBroker\T3api\Serializer\ContextBuilder\DeserializationContextBuilder;
 use SourceBroker\T3api\Serializer\ContextBuilder\SerializationContextBuilder;
 use SourceBroker\T3api\Serializer\Metadata\WithoutDefaultValuesDriverFactory;
 use SourceBroker\T3api\Utility\FileUtility;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\SingletonInterface;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -41,9 +44,18 @@ class SerializerService implements SingletonInterface
 
     private ?SerializerBuilder $serializerBuilder = null;
 
+    /**
+     * @param iterable<SubscribingHandlerInterface> $handlers
+     * @param iterable<EventSubscriberInterface> $subscribers
+     */
     public function __construct(
         protected readonly SerializationContextBuilder $serializationContextBuilder,
-        protected readonly DeserializationContextBuilder $deserializationContextBuilder
+        protected readonly DeserializationContextBuilder $deserializationContextBuilder,
+        protected readonly ObjectConstructorChain $objectConstructorChain,
+        #[AutowireIterator(AsSerializerHandler::TAG_NAME)]
+        protected readonly iterable $handlers,
+        #[AutowireIterator(AsSerializerSubscriber::TAG_NAME)]
+        protected readonly iterable $subscribers
     ) {}
 
     public static function getSerializerCacheDirectory(): string
@@ -103,17 +115,13 @@ class SerializerService implements SingletonInterface
             $this->serializerBuilder = SerializerBuilder::create()
                 ->setCacheDir(self::getSerializerCacheDirectory())
                 ->setDebug(self::isDebugMode())
-                ->configureHandlers(static function (HandlerRegistry $registry): void {
-                    foreach ($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['serializerHandlers'] ?? [] as $handlerClass) {
-                        /** @var SubscribingHandlerInterface $handler */
-                        $handler = GeneralUtility::makeInstance($handlerClass);
+                ->configureHandlers(function (HandlerRegistry $registry): void {
+                    foreach ($this->handlers as $handler) {
                         $registry->registerSubscribingHandler($handler);
                     }
                 })
-                ->configureListeners(static function (EventDispatcher $dispatcher): void {
-                    foreach ($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['serializerSubscribers'] ?? [] as $subscriberClass) {
-                        /** @var EventSubscriberInterface $subscriber */
-                        $subscriber = GeneralUtility::makeInstance($subscriberClass);
+                ->configureListeners(function (EventDispatcher $dispatcher): void {
+                    foreach ($this->subscribers as $subscriber) {
                         $dispatcher->addSubscriber($subscriber);
                     }
                 })
@@ -123,10 +131,7 @@ class SerializerService implements SingletonInterface
                 ->setMetadataDriverFactory(new WithoutDefaultValuesDriverFactory($this->getDriverFactory()))
                 ->setMetadataCache(self::getMetadataCache())
                 ->addMetadataDirs(self::getMetadataDirs())
-                ->setObjectConstructor(GeneralUtility::makeInstance(
-                    ObjectConstructorChain::class,
-                    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['serializerObjectConstructors']
-                ))
+                ->setObjectConstructor($this->objectConstructorChain)
                 ->setExpressionEvaluator(self::getExpressionEvaluator());
         }
 

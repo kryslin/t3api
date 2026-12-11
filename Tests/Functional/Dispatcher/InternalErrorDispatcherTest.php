@@ -5,14 +5,10 @@ declare(strict_types=1);
 namespace SourceBroker\T3api\Tests\Functional\Dispatcher;
 
 use PHPUnit\Framework\Attributes\Test;
-use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use SourceBroker\T3api\Dispatcher\Bootstrap;
-use SourceBroker\T3api\Domain\Repository\ApiResourceRepository;
-use SourceBroker\T3api\Serializer\ContextBuilder\DeserializationContextBuilder;
-use SourceBroker\T3api\Serializer\ContextBuilder\SerializationContextBuilder;
-use SourceBroker\T3api\Service\OperationResponseCache;
+use SourceBroker\T3api\Processor\ProcessorInterface;
 use SourceBroker\T3api\Service\SerializerService;
 use T3apiTests\FunctionalTest\Processor\FailingProcessor;
 use T3apiTests\FunctionalTest\Processor\FailingWithErrorProcessor;
@@ -27,6 +23,8 @@ use TYPO3\CMS\Core\Http\ServerRequest;
 class InternalErrorDispatcherTest extends AbstractDispatcherTestCase
 {
     private ApplicationContext $originalContext;
+
+    private ?ProcessorInterface $failingProcessor = null;
 
     protected function setUp(): void
     {
@@ -108,6 +106,25 @@ class InternalErrorDispatcherTest extends AbstractDispatcherTestCase
     }
 
     #[Test]
+    public function classListLeftInExtconfStopsRequest(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['processors'][FailingProcessor::class] = 50;
+        $this->setApplicationContext(new ApplicationContext('Development'));
+
+        try {
+            $response = $this->dispatch(self::createStub(LoggerInterface::class));
+        } finally {
+            unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['processors']);
+        }
+        $body = (string)$response->getBody();
+        $json = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(500, $response->getStatusCode(), $body);
+        self::assertStringContainsString('[\'processors\']` is not supported since t3api 6.0', $json['hydra:description']);
+        self::assertStringContainsString('`' . FailingProcessor::class . '`', $json['hydra:description']);
+    }
+
+    #[Test]
     public function controlledExceptionMessageIsReturnedOutsideOfDevelopmentContext(): void
     {
         $logger = $this->createMock(LoggerInterface::class);
@@ -131,14 +148,9 @@ class InternalErrorDispatcherTest extends AbstractDispatcherTestCase
 
     private function dispatch(LoggerInterface $logger, string $path = '/_api/articles/1'): ResponseInterface
     {
-        $dispatcher = new Bootstrap(
-            $this->get(SerializerService::class),
-            $this->get(ApiResourceRepository::class),
-            $this->get(SerializationContextBuilder::class),
-            $this->get(DeserializationContextBuilder::class),
-            $this->get(EventDispatcherInterface::class),
-            $this->get(OperationResponseCache::class)
-        );
+        $dispatcher = $this->failingProcessor === null
+            ? $this->createBootstrap()
+            : $this->createBootstrap($this->failingProcessor);
         $dispatcher->setLogger($logger);
 
         return $dispatcher->process(
@@ -147,12 +159,12 @@ class InternalErrorDispatcherTest extends AbstractDispatcherTestCase
     }
 
     /**
-     * Lower priority than CorsProcessor (100) - the exception is thrown after CORS headers are set,
-     * like an exception thrown by an operation handler.
+     * Called after CorsProcessor - the exception is thrown after CORS headers are set, like an exception thrown by an
+     * operation handler.
      */
     private function registerFailingProcessor(string $processorClass = FailingProcessor::class): void
     {
-        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['processors'][$processorClass] = 50;
+        $this->failingProcessor = new $processorClass();
     }
 
     private function setApplicationContext(ApplicationContext $context): void

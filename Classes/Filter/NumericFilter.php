@@ -17,7 +17,7 @@ class NumericFilter extends AbstractFilter implements OpenApiSupportingFilterInt
     /**
      * @return Parameter[]
      */
-    public static function getOpenApiParameters(ApiFilter $apiFilter): array
+    public function getOpenApiParameters(ApiFilter $apiFilter): array
     {
         return [
             Parameter::create()
