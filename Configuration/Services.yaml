@@ -8,14 +8,10 @@ services:
     resource: '../Classes/*'
     exclude: '../Classes/Domain/{Model,Event,Exception}/*'
 
+  # Collection responses (also custom ones) are created with the operation as argument, the service is only a
+  # placeholder that lets the container autowire their constructors
   SourceBroker\T3api\Domain\Model\CollectionOperation:
-    factory: ['@SourceBroker\T3api\Domain\Model\CollectionOperationFactory', 'create']
-    arguments:
-      $key: ''
-      $apiResource: ApiResource
-      $params: []
-
-  SourceBroker\T3api\Domain\Model\CollectionOperationFactory:
+    synthetic: true
     public: true
 
   SourceBroker\T3api\Response\MainEndpointResponse:

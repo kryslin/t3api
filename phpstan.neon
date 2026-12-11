@@ -23,3 +23,8 @@ parameters:
     -
       identifier: arguments.count
       path: Tests/Unit/Fixtures/Domain/Model/Missing*.php
+
+    # Fixture of operation with argument of another operation
+    -
+      identifier: argument.unknown
+      path: Tests/Unit/Fixtures/Domain/Model/InvalidOperationBook.php

@@ -78,12 +78,26 @@ class ApiYamlConfigurationReaderTest extends UnitTestCase
     }
 
     #[Test]
-    public function unknownKeyThrowsException(): void
+    public function unknownKeyOfFilterThrowsException(): void
     {
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionCode(1796851652149);
 
         $this->createReader('unknown_key.yaml')->getClassNames();
+    }
+
+    #[Test]
+    public function unknownKeyOfApiResourceThrowsExceptionWithClassFileAndPath(): void
+    {
+        $file = __DIR__ . '/../Fixtures/Yaml/unknown_operation_key.yaml';
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionCode(1797017861301);
+        $this->expectExceptionMessage(
+            sprintf('API resource `%s` in `%s` is invalid at `operations[1]`', PlainBook::class, $file)
+        );
+
+        $this->createReader('unknown_operation_key.yaml')->getApiResource(PlainBook::class);
     }
 
     private function createReader(string ...$files): ApiYamlConfigurationReader

@@ -4,58 +4,44 @@ declare(strict_types=1);
 
 namespace SourceBroker\T3api\Domain\Model;
 
+use SourceBroker\T3api\Attribute\Settings\Pagination as PaginationSettings;
 use SourceBroker\T3api\Exception\InvalidPaginationParameterException;
-use SourceBroker\T3api\Utility\ParameterUtility;
 use Symfony\Component\HttpFoundation\Request;
 use TYPO3\CMS\Core\Http\ServerRequest as Typo3Request;
 
-class Pagination extends AbstractOperationResourceSettings
+class Pagination
 {
-    protected bool $serverEnabled;
+    protected bool $serverEnabled = true;
 
-    protected bool $clientEnabled;
+    protected bool $clientEnabled = false;
 
-    protected ?int $itemsPerPage;
+    protected ?int $itemsPerPage = 30;
 
-    protected int $maximumItemsPerPage;
+    protected int $maximumItemsPerPage = 9999999;
 
-    protected bool $clientItemsPerPage;
+    protected bool $clientItemsPerPage = false;
 
-    protected string $itemsPerPageParameterName;
+    protected string $itemsPerPageParameterName = 'itemsPerPage';
 
-    protected string $enabledParameterName;
+    protected string $enabledParameterName = 'pagination';
 
-    protected string $pageParameterName;
+    protected string $pageParameterName = 'page';
 
     protected array $parameters = [];
 
-    /**
-     * @param array $attributes
-     * @param Pagination|null $pagination
-     * @return Pagination
-     */
-    public static function create(
-        array $attributes = [],
-        ?AbstractOperationResourceSettings $pagination = null
-    ): AbstractOperationResourceSettings {
-        $pagination = parent::create($attributes, $pagination);
+    public static function create(?PaginationSettings $settings = null, ?self $base = null): self
+    {
+        $pagination = $base !== null ? clone $base : new self();
 
-        $pagination->serverEnabled = isset($attributes['pagination_enabled'])
-            ? ParameterUtility::toBoolean($attributes['pagination_enabled'])
-            : $pagination->serverEnabled;
-        $pagination->clientEnabled = isset($attributes['pagination_client_enabled'])
-            ? ParameterUtility::toBoolean($attributes['pagination_client_enabled'])
-            : $pagination->clientEnabled;
-        $pagination->itemsPerPage = isset($attributes['pagination_items_per_page'])
-            ? (int)$attributes['pagination_items_per_page'] : $pagination->itemsPerPage;
-        $pagination->maximumItemsPerPage = isset($attributes['maximum_items_per_page'])
-            ? (int)$attributes['maximum_items_per_page'] : $pagination->maximumItemsPerPage;
-        $pagination->clientItemsPerPage = isset($attributes['pagination_client_items_per_page'])
-            ? ParameterUtility::toBoolean($attributes['pagination_client_items_per_page'])
-            : $pagination->clientItemsPerPage;
-        $pagination->enabledParameterName = $attributes['enabled_parameter_name'] ?? $pagination->enabledParameterName;
-        $pagination->itemsPerPageParameterName = $attributes['items_per_page_parameter_name'] ?? $pagination->itemsPerPageParameterName;
-        $pagination->pageParameterName = $attributes['page_parameter_name'] ?? $pagination->pageParameterName;
+        $pagination->serverEnabled = $settings?->enabled ?? $pagination->serverEnabled;
+        $pagination->clientEnabled = $settings?->clientEnabled ?? $pagination->clientEnabled;
+        $pagination->itemsPerPage = $settings?->itemsPerPage ?? $pagination->itemsPerPage;
+        $pagination->maximumItemsPerPage = $settings?->maximumItemsPerPage ?? $pagination->maximumItemsPerPage;
+        $pagination->clientItemsPerPage = $settings?->clientItemsPerPage ?? $pagination->clientItemsPerPage;
+        $pagination->enabledParameterName = $settings?->enabledParameterName ?? $pagination->enabledParameterName;
+        $pagination->itemsPerPageParameterName = $settings?->itemsPerPageParameterName
+            ?? $pagination->itemsPerPageParameterName;
+        $pagination->pageParameterName = $settings?->pageParameterName ?? $pagination->pageParameterName;
 
         return $pagination;
     }

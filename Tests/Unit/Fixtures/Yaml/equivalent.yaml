@@ -1,28 +1,25 @@
 # Same resource configuration as `ApiResourceAttributeBook`
 SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\ApiResourceYamlBook:
-  collectionOperations:
-    get:
+  operations:
+    - type: GetCollection
       path: /books
       normalizationContext:
         groups: [api_book_list]
-    post:
-      method: POST
+    - type: Post
       path: /books
       security: frontend.user.isLoggedIn
-  itemOperations:
-    get:
+    - type: Get
       path: /books/{id}
-      attributes:
-        cache:
-          lifetime: 60
-  attributes:
-    pagination_items_per_page: 20
-    persistence:
-      storagePid: '3,4'
-      recursive: 1
-    upload:
-      folder: '1:/books/'
-      allowedFileExtensions: [jpg, png]
+      cache:
+        lifetime: 60
+  pagination:
+    itemsPerPage: 20
+  persistence:
+    storagePid: '3,4'
+    recursive: 1
+  upload:
+    folder: '1:/books/'
+    allowedFileExtensions: [jpg, png]
   filters:
     - filterClass: SourceBroker\T3api\Filter\SearchFilter
       properties:

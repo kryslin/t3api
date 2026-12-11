@@ -10,7 +10,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Registers t3api's own expression functions and variables for the `t3api` expression-language
- * context, shared by `security`/`security_post_denormalize` and the response cache
+ * context, shared by `security`/`securityPostDenormalize` and the response cache
  * `readCondition`/`writeCondition`/`identifierExpressions` expressions.
  */
 class T3apiCoreProvider extends AbstractProvider

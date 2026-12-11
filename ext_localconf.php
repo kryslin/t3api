@@ -71,14 +71,14 @@ call_user_func(
         $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['mainEndpointResponseClass'] = \SourceBroker\T3api\Response\MainEndpointResponse::class;
 
         $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['pagination'] = [
-            'pagination_enabled' => true,
-            'pagination_client_enabled' => false,
-            'pagination_items_per_page' => 30,
-            'maximum_items_per_page' => 9999999,
-            'pagination_client_items_per_page' => false,
-            'items_per_page_parameter_name' => 'itemsPerPage',
-            'enabled_parameter_name' => 'pagination',
-            'page_parameter_name' => 'page',
+            'enabled' => true,
+            'clientEnabled' => false,
+            'itemsPerPage' => 30,
+            'maximumItemsPerPage' => 9999999,
+            'clientItemsPerPage' => false,
+            'itemsPerPageParameterName' => 'itemsPerPage',
+            'enabledParameterName' => 'pagination',
+            'pageParameterName' => 'page',
         ];
 
         $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['cors']['allowCredentials'] = false;

@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace SourceBroker\T3api\Domain\Model;
 
+use SourceBroker\T3api\Attribute\Settings\Persistence;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
-class PersistenceSettings extends AbstractOperationResourceSettings
+class PersistenceSettings
 {
     /**
      * @var int[]
@@ -15,19 +16,13 @@ class PersistenceSettings extends AbstractOperationResourceSettings
 
     protected int $recursionLevel = 0;
 
-    /**
-     * @param PersistenceSettings|null $persistenceSettings
-     * @return PersistenceSettings
-     */
-    public static function create(
-        array $attributes = [],
-        ?AbstractOperationResourceSettings $persistenceSettings = null
-    ): AbstractOperationResourceSettings {
-        $persistenceSettings = parent::create($attributes, $persistenceSettings);
-        if (!empty($attributes['storagePid'])) {
-            $persistenceSettings->storagePids = GeneralUtility::intExplode(',', $attributes['storagePid']);
+    public static function create(?Persistence $settings = null, ?self $base = null): self
+    {
+        $persistenceSettings = $base !== null ? clone $base : new self();
+        if (!empty($settings?->storagePid)) {
+            $persistenceSettings->storagePids = GeneralUtility::intExplode(',', (string)$settings->storagePid);
         }
-        $persistenceSettings->recursionLevel = (int)($attributes['recursive'] ?? $persistenceSettings->recursionLevel);
+        $persistenceSettings->recursionLevel = $settings?->recursive ?? $persistenceSettings->recursionLevel;
 
         return $persistenceSettings;
     }

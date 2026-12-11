@@ -12,39 +12,36 @@ use SourceBroker\T3api\Filter\RangeFilter;
 use SourceBroker\T3api\Filter\UidFilter;
 
 #[T3api\ApiResource(
-    collectionOperations: [
-        'get' => [
-            'method' => 'GET',
-            'path' => '/news/news',
-            'normalizationContext' => ['groups' => ['api_get_collection_t3apinews_news']],
-        ],
-        'post' => [
-            'method' => 'POST',
-            'path' => '/news/news',
-            'normalizationContext' => ['groups' => ['api_post_item_t3apinews_news']],
-        ],
+    operations: [
+        new T3api\Operation\GetCollection(
+            path: '/news/news',
+            normalizationContext: ['groups' => ['api_get_collection_t3apinews_news']],
+        ),
+        new T3api\Operation\Post(
+            path: '/news/news',
+            normalizationContext: ['groups' => ['api_post_item_t3apinews_news']],
+        ),
+        new T3api\Operation\Get(
+            path: '/news/news/{id}',
+            normalizationContext: ['groups' => ['api_get_item_t3apinews_news']],
+        ),
+        new T3api\Operation\Patch(
+            path: '/news/news/{id}',
+            normalizationContext: ['groups' => ['api_patch_item_t3apinews_news']],
+        ),
+        new T3api\Operation\Put(
+            path: '/news/news/{id}',
+            normalizationContext: ['groups' => ['api_put_item_t3apinews_news']],
+        ),
+        new T3api\Operation\Delete(path: '/news/news/{id}'),
     ],
-    itemOperations: [
-        'get' => ['path' => '/news/news/{id}', 'normalizationContext' => ['groups' => ['api_get_item_t3apinews_news']]],
-        'patch' => [
-            'method' => 'PATCH',
-            'path' => '/news/news/{id}',
-            'normalizationContext' => ['groups' => ['api_patch_item_t3apinews_news']],
-        ],
-        'put' => [
-            'method' => 'PUT',
-            'path' => '/news/news/{id}',
-            'normalizationContext' => ['groups' => ['api_put_item_t3apinews_news']],
-        ],
-        'delete' => ['method' => 'DELETE', 'path' => '/news/news/{id}'],
-    ],
-    attributes: [
-        'pagination_client_enabled' => true,
-        'pagination_items_per_page' => 20,
-        'maximum_items_per_page' => 100,
-        'pagination_client_items_per_page' => true,
-        'persistence' => ['storagePid' => '3,6', 'recursive' => 1],
-    ],
+    pagination: new T3api\Settings\Pagination(
+        clientEnabled: true,
+        itemsPerPage: 20,
+        maximumItemsPerPage: 100,
+        clientItemsPerPage: true,
+    ),
+    persistence: new T3api\Settings\Persistence(storagePid: '3,6', recursive: 1),
 )]
 #[T3api\ApiFilter(OrderFilter::class, properties: ['uid', 'title', 'datetime'])]
 #[T3api\ApiFilter(BooleanFilter::class, properties: ['istopnews'])]

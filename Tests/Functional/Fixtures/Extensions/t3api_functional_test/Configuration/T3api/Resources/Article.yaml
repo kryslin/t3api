@@ -1,21 +1,18 @@
 T3apiTests\FunctionalTest\Domain\Model\Article:
-  collectionOperations:
-    get:
+  operations:
+    - type: GetCollection
       path: /articles
       normalizationContext:
         groups: [api_article]
-    post:
-      method: POST
+    - type: Post
       path: /articles
       normalizationContext:
         groups: [api_article]
-  itemOperations:
-    get:
+    - type: Get
       path: /articles/{id}
       normalizationContext:
         groups: [api_article]
-    patch:
-      method: PATCH
+    - type: Patch
       path: /articles/{id}
       normalizationContext:
         groups: [api_article]

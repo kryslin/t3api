@@ -14,28 +14,23 @@ use TYPO3\CMS\Extbase\DomainObject\AbstractEntity;
  * Same resource configuration as `ApiResourceYamlBook` in `Fixtures/Yaml/equivalent.yaml`, declared with attributes.
  */
 #[T3api\ApiResource(
-    collectionOperations: [
-        'get' => [
-            'path' => '/books',
-            'normalizationContext' => ['groups' => ['api_book_list']],
-        ],
-        'post' => [
-            'method' => 'POST',
-            'path' => '/books',
-            'security' => 'frontend.user.isLoggedIn',
-        ],
+    operations: [
+        new T3api\Operation\GetCollection(
+            path: '/books',
+            normalizationContext: ['groups' => ['api_book_list']],
+        ),
+        new T3api\Operation\Post(
+            path: '/books',
+            security: 'frontend.user.isLoggedIn',
+        ),
+        new T3api\Operation\Get(
+            path: '/books/{id}',
+            cache: new T3api\Settings\ResponseCache(lifetime: 60),
+        ),
     ],
-    itemOperations: [
-        'get' => [
-            'path' => '/books/{id}',
-            'attributes' => ['cache' => ['lifetime' => 60]],
-        ],
-    ],
-    attributes: [
-        'pagination_items_per_page' => 20,
-        'persistence' => ['storagePid' => '3,4', 'recursive' => 1],
-        'upload' => ['folder' => '1:/books/', 'allowedFileExtensions' => ['jpg', 'png']],
-    ],
+    pagination: new T3api\Settings\Pagination(itemsPerPage: 20),
+    persistence: new T3api\Settings\Persistence(storagePid: '3,4', recursive: 1),
+    upload: new T3api\Settings\Upload(folder: '1:/books/', allowedFileExtensions: ['jpg', 'png']),
 )]
 #[T3api\ApiFilter(SearchFilter::class, properties: ['title' => 'partial', 'isbn' => 'exact'])]
 #[T3api\ApiFilter(OrderFilter::class, strategy: 'ASC', properties: ['title', 'uid' => 'DESC'])]

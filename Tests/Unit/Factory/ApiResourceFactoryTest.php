@@ -10,9 +10,7 @@ use SourceBroker\T3api\Domain\Model\ApiResource;
 use SourceBroker\T3api\Domain\Model\ResponseCacheSettings;
 use SourceBroker\T3api\Factory\ApiResourceFactory;
 use SourceBroker\T3api\Service\ApiConfigurationReader;
-use SourceBroker\T3api\Service\ApiResourceConfigurationValidator;
 use SourceBroker\T3api\Service\ApiYamlConfigurationReader;
-use SourceBroker\T3api\Tests\Unit\Domain\Model\PaginationTest;
 use SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\AttributeBook;
 use SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\CacheableBook;
 use SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\OperationCacheableBook;
@@ -39,61 +37,20 @@ class ApiResourceFactoryTest extends UnitTestCase
     #[Test]
     public function createApiResourceFromFqcnReturnsNullWithoutApiResourceAttribute(): void
     {
-        $apiResourceConfigurationValidator = $this->createMock(ApiResourceConfigurationValidator::class);
-        $apiResourceConfigurationValidator->expects(self::never())->method('validate');
-
         self::assertNull(
-            (new ApiResourceFactory($apiResourceConfigurationValidator, new ApiYamlConfigurationReader([])))->createApiResourceFromFqcn(PlainBook::class)
+            (new ApiResourceFactory(new ApiYamlConfigurationReader([])))->createApiResourceFromFqcn(PlainBook::class)
         );
     }
 
     /**
-     * Configuration validation moved from a pre-construction configuration scan to
-     * `ApiResourceConfigurationValidator`, run by the factory on the fully built `ApiResource`
-     * (operations/routes attached) right before it is returned - so this test only proves the
-     * factory *wires* the validator correctly. The bad-configuration fixtures the old
-     * pre-construction assertion tests used are gone; the rules themselves are exercised directly
-     * against the validator in `ApiResourceConfigurationValidatorTest`.
-     *
-     * `CacheableBook` is reused here because it declares an `ApiResource` attribute but no
-     * operations, so building its `ApiResource` never reaches `AbstractOperation`'s
-     * `RouteService::getFullApiBasePath()` call (unavailable without a bootstrapped TYPO3 site -
-     * see `buildApiResourceFor()` below). Going through the real `createApiResourceFromFqcn()`
-     * (rather than constructing `ApiResource` directly) also exercises `Pagination::create()`,
-     * which reads its `pagination_*` attribute keys unconditionally - in production they are
-     * merged into the attributes of every `ApiResource` attribute by
-     * `SourceBroker\T3api\Attribute\ApiResource::__construct()` reading
-     * `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['pagination']`, populated by
-     * `ext_localconf.php` in production; that global is populated by hand here (`backupGlobals`
-     * is enabled for this suite, so PHPUnit restores it after the test).
+     * `CacheableBook` declares an `ApiResource` attribute but no operations, so building its `ApiResource` never
+     * reaches `AbstractOperation`'s `RouteService::getFullApiBasePath()` call (unavailable without a bootstrapped
+     * TYPO3 site).
      */
-    #[Test]
-    public function createApiResourceFromFqcnCallsValidatorExactlyOnceWithTheBuiltApiResource(): void
-    {
-        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['pagination'] = PaginationTest::DEFAULT_API_RESOURCE_PAGINATION_ATTRIBUTES;
-
-        $capturedApiResource = null;
-        $apiResourceConfigurationValidator = $this->createMock(ApiResourceConfigurationValidator::class);
-        $apiResourceConfigurationValidator->expects(self::once())
-            ->method('validate')
-            ->with(self::isInstanceOf(ApiResource::class))
-            ->willReturnCallback(static function (ApiResource $apiResource) use (&$capturedApiResource): void {
-                $capturedApiResource = $apiResource;
-            });
-
-        $apiResource = (new ApiResourceFactory($apiResourceConfigurationValidator, new ApiYamlConfigurationReader([])))
-            ->createApiResourceFromFqcn(CacheableBook::class);
-
-        self::assertNotNull($apiResource);
-        self::assertSame($apiResource, $capturedApiResource);
-    }
-
     #[Test]
     public function createApiResourceFromFqcnBuildsApiResourceFromAttributes(): void
     {
-        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['pagination'] = PaginationTest::DEFAULT_API_RESOURCE_PAGINATION_ATTRIBUTES;
-
-        $apiResource = (new ApiResourceFactory(self::createStub(ApiResourceConfigurationValidator::class), new ApiYamlConfigurationReader([])))
+        $apiResource = (new ApiResourceFactory(new ApiYamlConfigurationReader([])))
             ->createApiResourceFromFqcn(AttributeBook::class);
 
         self::assertTrue($apiResource->getResponseCacheSettings()->isEnabled());
@@ -101,21 +58,9 @@ class ApiResourceFactoryTest extends UnitTestCase
     }
 
     #[Test]
-    public function factoryCanBeCreatedWithArgumentsOfPreviousVersion(): void
-    {
-        self::assertInstanceOf(
-            ApiResourceFactory::class,
-            new ApiResourceFactory(self::createStub(ApiResourceConfigurationValidator::class))
-        );
-    }
-
-    #[Test]
     public function createApiResourceFromFqcnBuildsApiResourceFromYaml(): void
     {
-        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['pagination'] = PaginationTest::DEFAULT_API_RESOURCE_PAGINATION_ATTRIBUTES;
-
         $apiResource = (new ApiResourceFactory(
-            self::createStub(ApiResourceConfigurationValidator::class),
             new ApiYamlConfigurationReader([__DIR__ . '/../Fixtures/Yaml/books.yaml'])
         ))->createApiResourceFromFqcn(PlainBook::class);
 
@@ -130,69 +75,80 @@ class ApiResourceFactoryTest extends UnitTestCase
         $this->expectExceptionCode(1796851665250);
 
         (new ApiResourceFactory(
-            self::createStub(ApiResourceConfigurationValidator::class),
             new ApiYamlConfigurationReader([__DIR__ . '/../Fixtures/Yaml/books.yaml'])
         ))->createApiResourceFromFqcn(CacheableBook::class);
     }
 
+    #[Test]
+    public function paginationOfApiResourceInheritsDefaultsFromExtensionConfiguration(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['pagination'] = ['itemsPerPage' => 7, 'maximumItemsPerPage' => 50];
+
+        $pagination = (new ApiResourceFactory(new ApiYamlConfigurationReader([])))
+            ->createApiResourceFromFqcn(AttributeBook::class)
+            ->getPagination();
+
+        self::assertSame(7, $pagination->getNumberOfItemsPerPage());
+        self::assertSame(50, $pagination->getMaximumItemsPerPage());
+        self::assertSame('page', $pagination->getPageParameterName());
+    }
+
+    #[Test]
+    public function unknownKeyOfPaginationInExtensionConfigurationThrowsException(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['pagination'] = ['pagination_items_per_page' => 7];
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionCode(1797017861301);
+        $this->expectExceptionMessage("['EXTCONF']['t3api']['pagination']");
+
+        (new ApiResourceFactory(new ApiYamlConfigurationReader([])))->createApiResourceFromFqcn(AttributeBook::class);
+    }
+
     /**
-     * `OperationCacheableBook` declares no resource-level `cache` block (base stays disabled)
-     * but enables caching on its single item operation via a non-empty `attributes.cache`
-     * block - the resource-level settings on the factory-built `ApiResource` must stay
-     * disabled, while the same cascade `AbstractOperation::__construct()` performs for that
-     * operation's raw `attributes.cache` block against the resource-level base must resolve
-     * to enabled.
+     * `OperationCacheableBook` declares no resource-level `cache` (base stays disabled) but enables caching on its
+     * single item operation - the resource-level settings on the factory-built `ApiResource` must stay disabled,
+     * while the same cascade `AbstractOperation::__construct()` performs for that operation's `cache` against the
+     * resource-level base must resolve to enabled.
      *
-     * Exercised as a direct `ResponseCacheSettings::create()` cascade instead of through a
-     * real `ItemOperation` instance: constructing one reaches `RouteService::getFullApiBasePath()`,
-     * which needs a resolvable TYPO3 site unavailable in a unit test.
+     * Exercised as a direct `ResponseCacheSettings::create()` cascade instead of through a real `ItemOperation`
+     * instance: constructing one reaches `RouteService::getFullApiBasePath()`, which needs a resolvable TYPO3 site
+     * unavailable in a unit test.
      */
     #[Test]
-    public function operationCanEnableCachingWhenResourceDeclaresNoCacheBlock(): void
+    public function operationCanEnableCachingWhenResourceDeclaresNoCache(): void
     {
-        $apiResource = $this->buildApiResourceFor(OperationCacheableBook::class);
+        $apiResourceAttribute = $this->getApiResourceAttribute(OperationCacheableBook::class);
+        $apiResource = new ApiResource(
+            OperationCacheableBook::class,
+            new ApiResourceAttribute(cache: $apiResourceAttribute->cache)
+        );
 
         self::assertFalse($apiResource->getResponseCacheSettings()->isEnabled());
 
-        $apiResourceAttribute = (new ApiConfigurationReader())->getClassConfiguration(
-            new \ReflectionClass(OperationCacheableBook::class),
-            ApiResourceAttribute::class
-        );
-        $operationCacheAttributes = $apiResourceAttribute->getItemOperations()['get']['attributes']['cache'] ?? [];
-
         $operationResponseCacheSettings = ResponseCacheSettings::create(
-            $operationCacheAttributes,
+            $apiResourceAttribute->operations[0]->cache,
             $apiResource->getResponseCacheSettings()
         );
 
         self::assertTrue($operationResponseCacheSettings->isEnabled());
+        self::assertSame(60, $operationResponseCacheSettings->getLifetime());
     }
 
     /**
-     * Builds a real `ApiResource` for the given FQCN without going through
-     * `ApiResourceFactory::createApiResourceFromFqcn()`. `Pagination::create()` reads its
-     * `pagination_*` attribute keys unconditionally (even a disabled/unused pagination still
-     * touches them as fallback values), so constructing an `ApiResource` always needs those keys
-     * present in `attributes` - in production they come from
-     * `$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['pagination']`, populated by
-     * `ext_localconf.php`, which is not loaded in this unit test. Pagination and upload defaults
-     * are therefore supplied explicitly, and the FQCN's own declared `cache` attributes (if any)
-     * are read via the real configuration reader and merged in, so this exercises the same cache
-     * resolution `ApiResource::__construct()` performs in production.
+     * Builds a real `ApiResource` for the given FQCN with the resource-level `cache` of its attribute only, without
+     * operations (see `operationCanEnableCachingWhenResourceDeclaresNoCache()`).
      */
     private function buildApiResourceFor(string $fqcn): ApiResource
     {
-        $apiResourceAttribute = (new ApiConfigurationReader())->getClassConfiguration(
+        return new ApiResource($fqcn, new ApiResourceAttribute(cache: $this->getApiResourceAttribute($fqcn)?->cache));
+    }
+
+    private function getApiResourceAttribute(string $fqcn): ?ApiResourceAttribute
+    {
+        return (new ApiConfigurationReader())->getClassConfiguration(
             new \ReflectionClass($fqcn),
             ApiResourceAttribute::class
         );
-
-        $attributes = PaginationTest::DEFAULT_API_RESOURCE_PAGINATION_ATTRIBUTES;
-        $attributes['upload'] = ['allowedFileExtensions' => ['jpg']];
-        $attributes['cache'] = $apiResourceAttribute instanceof ApiResourceAttribute
-            ? ($apiResourceAttribute->getAttributes()['cache'] ?? [])
-            : [];
-
-        return new ApiResource($fqcn, new ApiResourceAttribute(attributes: $attributes));
     }
 }

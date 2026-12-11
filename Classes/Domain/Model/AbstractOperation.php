@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SourceBroker\T3api\Domain\Model;
 
+use SourceBroker\T3api\Attribute\Operation\Operation;
 use SourceBroker\T3api\Service\RouteService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Route;
@@ -36,43 +37,36 @@ abstract class AbstractOperation implements OperationInterface
 
     protected CacheInvalidationSettings $cacheInvalidationSettings;
 
-    public function __construct(string $key, ApiResource $apiResource, array $params)
+    public function __construct(Operation $operation, ApiResource $apiResource)
     {
-        $this->key = $key;
+        $this->key = $operation->getName();
         $this->apiResource = $apiResource;
-        $this->method = strtoupper($params['method'] ?? $this->method);
-        $this->path = $params['path'] ?? $this->path;
-        $this->security = $params['security'] ?? $this->security;
-        $this->securityPostDenormalize = $params['security_post_denormalize'] ?? $this->securityPostDenormalize;
-        $this->normalizationContext = isset($params['normalizationContext'])
-            ? array_replace_recursive([], $params['normalizationContext'])
-            : $this->normalizationContext;
-        $this->denormalizationContext = isset($params['denormalizationContext'])
-            ? array_replace_recursive([], $params['denormalizationContext'])
-            : $this->denormalizationContext;
+        $this->method = $operation->getMethod();
+        $this->path = $operation->path ?? $this->path;
+        $this->security = $operation->security;
+        $this->securityPostDenormalize = $operation->securityPostDenormalize;
+        $this->normalizationContext = $operation->normalizationContext;
+        $this->denormalizationContext = $operation->denormalizationContext;
         $this->route = new Route(
             RouteService::getFullApiBasePath() . $this->path,
-            $params['defaults'] ?? [],
-            $params['requirements'] ?? [],
+            $operation->defaults,
+            $operation->requirements,
             [],
             null,
             [],
             [$this->method, Request::METHOD_OPTIONS]
         );
         $this->persistenceSettings = PersistenceSettings::create(
-            $params['attributes']['persistence'] ?? [],
+            $operation->persistence,
             $apiResource->getPersistenceSettings()
         );
-        $this->uploadSettings = UploadSettings::create(
-            $params['attributes']['upload'] ?? [],
-            $apiResource->getUploadSettings()
-        );
+        $this->uploadSettings = UploadSettings::create($operation->upload, $apiResource->getUploadSettings());
         $this->responseCacheSettings = ResponseCacheSettings::create(
-            $params['attributes']['cache'] ?? [],
+            $operation->cache,
             $apiResource->getResponseCacheSettings()
         );
         $this->cacheInvalidationSettings = CacheInvalidationSettings::create(
-            $params['attributes']['cacheInvalidation'] ?? [],
+            $operation->cacheInvalidation,
             $apiResource->getCacheInvalidationSettings()
         );
     }

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace SourceBroker\T3api\Domain\Model;
 
-class CacheInvalidationSettings extends AbstractOperationResourceSettings
-{
-    protected bool $explicitlyConfigured = false;
+use SourceBroker\T3api\Attribute\Settings\CacheInvalidation;
 
+class CacheInvalidationSettings
+{
     /**
      * @var string[]
      */
@@ -18,35 +18,14 @@ class CacheInvalidationSettings extends AbstractOperationResourceSettings
      */
     protected array $tagExpressions = [];
 
-    /**
-     * @param array $attributes
-     * @param CacheInvalidationSettings|null $base
-     * @return CacheInvalidationSettings
-     */
-    public static function create(
-        array $attributes = [],
-        ?AbstractOperationResourceSettings $base = null
-    ): AbstractOperationResourceSettings {
-        $cacheInvalidationSettings = parent::create($attributes, $base);
-        $cacheInvalidationSettings->explicitlyConfigured = $attributes !== [];
-        $cacheInvalidationSettings->tags = $attributes['tags'] ?? $cacheInvalidationSettings->tags;
-        $cacheInvalidationSettings->tagExpressions = $attributes['tagExpressions']
+    public static function create(?CacheInvalidation $settings = null, ?self $base = null): self
+    {
+        $cacheInvalidationSettings = $base !== null ? clone $base : new self();
+        $cacheInvalidationSettings->tags = $settings?->tags ?? $cacheInvalidationSettings->tags;
+        $cacheInvalidationSettings->tagExpressions = $settings?->tagExpressions
             ?? $cacheInvalidationSettings->tagExpressions;
 
         return $cacheInvalidationSettings;
-    }
-
-    /**
-     * True when THIS settings object's own `attributes` block was non-empty - a resource-level
-     * block, or a per-operation block declared directly on the operation. False when the
-     * settings were produced purely by cascading a base's values forward (an empty per-operation
-     * `attributes` block inheriting a resource-level block, or the empty default). Used to tell
-     * apart "this operation itself configured `cacheInvalidation`" from "this operation merely
-     * inherited it" - see {@see \SourceBroker\T3api\Service\ApiResourceConfigurationValidator}.
-     */
-    public function wasExplicitlyConfigured(): bool
-    {
-        return $this->explicitlyConfigured;
     }
 
     /**

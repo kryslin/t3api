@@ -38,24 +38,26 @@ class ApiResource
 
     protected CacheInvalidationSettings $cacheInvalidationSettings;
 
-    public function __construct(string $entity, ApiResourceAttribute $apiResourceAttribute)
-    {
+    public function __construct(
+        string $entity,
+        ApiResourceAttribute $apiResourceAttribute,
+        ?Pagination $defaultPagination = null
+    ) {
         $this->entity = $entity;
         $this->routes = new RouteCollection();
 
-        $attributes = $apiResourceAttribute->getAttributes();
-        $this->pagination = Pagination::create($attributes);
-        $this->persistenceSettings = PersistenceSettings::create($attributes['persistence'] ?? []);
-        $this->uploadSettings = UploadSettings::create($attributes['upload'] ?? []);
-        $this->responseCacheSettings = ResponseCacheSettings::create($attributes['cache'] ?? []);
-        $this->cacheInvalidationSettings = CacheInvalidationSettings::create($attributes['cacheInvalidation'] ?? []);
+        $this->pagination = Pagination::create($apiResourceAttribute->pagination, $defaultPagination);
+        $this->persistenceSettings = PersistenceSettings::create($apiResourceAttribute->persistence);
+        $this->uploadSettings = UploadSettings::create($apiResourceAttribute->upload);
+        $this->responseCacheSettings = ResponseCacheSettings::create($apiResourceAttribute->cache);
+        $this->cacheInvalidationSettings = CacheInvalidationSettings::create($apiResourceAttribute->cacheInvalidation);
 
-        foreach ($apiResourceAttribute->getItemOperations() as $operationKey => $operationData) {
-            $this->itemOperations[] = new ItemOperation($operationKey, $this, $operationData);
-        }
-
-        foreach ($apiResourceAttribute->getCollectionOperations() as $operationKey => $operationData) {
-            $this->collectionOperations[] = new CollectionOperation($operationKey, $this, $operationData);
+        foreach ($apiResourceAttribute->operations as $operation) {
+            if ($operation->isCollection()) {
+                $this->collectionOperations[] = new CollectionOperation($operation, $this);
+            } else {
+                $this->itemOperations[] = new ItemOperation($operation, $this);
+            }
         }
 
         foreach ($this->getOperations() as $operation) {

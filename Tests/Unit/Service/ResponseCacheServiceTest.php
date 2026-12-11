@@ -7,13 +7,13 @@ namespace SourceBroker\T3api\Tests\Unit\Service;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Log\LoggerInterface;
+use SourceBroker\T3api\Attribute\Settings\ResponseCache;
 use SourceBroker\T3api\Domain\Model\ApiFilter;
 use SourceBroker\T3api\Domain\Model\CollectionOperation;
 use SourceBroker\T3api\Domain\Model\Pagination;
 use SourceBroker\T3api\Domain\Model\ResponseCacheSettings;
 use SourceBroker\T3api\ExpressionLanguage\Resolver;
 use SourceBroker\T3api\Service\ResponseCacheService;
-use SourceBroker\T3api\Tests\Unit\Domain\Model\PaginationTest;
 use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
 use Symfony\Component\HttpFoundation\Request;
 use TYPO3\CMS\Core\Authentication\AbstractUserAuthentication;
@@ -59,7 +59,7 @@ class ResponseCacheServiceTest extends UnitTestCase
     public function returnsNullForOperationWithFileTokens(): void
     {
         $operation = self::createStub(CollectionOperation::class);
-        $operation->method('getResponseCacheSettings')->willReturn(ResponseCacheSettings::create(['enabled' => true]));
+        $operation->method('getResponseCacheSettings')->willReturn(ResponseCacheSettings::create(new ResponseCache(enabled: true)));
         $operation->method('getNormalizationContext')->willReturn(['fileTokens' => true]);
 
         $service = new ResponseCacheService($this->cache, new Context());
@@ -1051,19 +1051,19 @@ class ResponseCacheServiceTest extends UnitTestCase
     }
 
     /**
-     * `$cacheAttributes` mirrors an operation's `attributes.cache` block. `null` means caching is
-     * disabled entirely (no block declared); a given array is always enabled - same as a non-empty
-     * `cache` block without an explicit `enabled` key.
+     * `$cacheSettings` are named arguments of an operation's `cache` settings. `null` means caching
+     * is disabled entirely (no `cache` declared); a given array is always enabled - same as `cache`
+     * without an explicit `enabled` argument.
      *
      * @param ApiFilter[]|null $filters
      */
-    private function createOperation(?array $cacheAttributes, ?array $filters = null): CollectionOperation
+    private function createOperation(?array $cacheSettings, ?array $filters = null): CollectionOperation
     {
-        $responseCacheSettings = $cacheAttributes === null
+        $responseCacheSettings = $cacheSettings === null
             ? ResponseCacheSettings::create()
-            : ResponseCacheSettings::create(['enabled' => true] + $cacheAttributes);
+            : ResponseCacheSettings::create(new ResponseCache(...(['enabled' => true] + $cacheSettings)));
 
-        $pagination = Pagination::create(PaginationTest::DEFAULT_API_RESOURCE_PAGINATION_ATTRIBUTES);
+        $pagination = Pagination::create();
 
         $operation = $this->createMock(CollectionOperation::class);
         $operation->method('getResponseCacheSettings')->willReturn($responseCacheSettings);

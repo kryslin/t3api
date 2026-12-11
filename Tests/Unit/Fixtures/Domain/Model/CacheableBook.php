@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model;
 
 use SourceBroker\T3api\Attribute\ApiResource;
+use SourceBroker\T3api\Attribute\Settings\ResponseCache;
 use TYPO3\CMS\Extbase\DomainObject\AbstractEntity;
 
 /**
@@ -13,13 +14,11 @@ use TYPO3\CMS\Extbase\DomainObject\AbstractEntity;
  * bootstrapped TYPO3 site unavailable here.
  */
 #[ApiResource(
-    attributes: [
-        'cache' => [
-            'lifetime' => 3600,
-            'readCondition' => "request.query.get('refresh') == null",
-            'identifierExpressions' => ["context.getPropertyFromAspect('frontend.user', 'groupIds', '')"],
-        ],
-    ],
+    cache: new ResponseCache(
+        lifetime: 3600,
+        readCondition: "request.query.get('refresh') == null",
+        identifierExpressions: ["context.getPropertyFromAspect('frontend.user', 'groupIds', '')"],
+    ),
 )]
 class CacheableBook extends AbstractEntity
 {

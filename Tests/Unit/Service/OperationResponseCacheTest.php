@@ -8,6 +8,8 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
+use SourceBroker\T3api\Attribute\Settings\CacheInvalidation;
+use SourceBroker\T3api\Attribute\Settings\ResponseCache;
 use SourceBroker\T3api\Domain\Model\ApiResource;
 use SourceBroker\T3api\Domain\Model\CacheInvalidationSettings;
 use SourceBroker\T3api\Domain\Model\CollectionOperation;
@@ -312,10 +314,10 @@ class OperationResponseCacheTest extends UnitTestCase
             ->method('store')
             ->with('entry-id', '{"fresh":true}', ['pages', 'tx_test_domain_model_recipe'], self::anything());
 
-        $operation = $this->createOperation(responseCacheSettings: ResponseCacheSettings::create([
-            'enabled' => true,
-            'tags' => ['pages', 'tx_test_domain_model_recipe'],
-        ]));
+        $operation = $this->createOperation(responseCacheSettings: ResponseCacheSettings::create(new ResponseCache(
+            enabled: true,
+            tags: ['pages', 'tx_test_domain_model_recipe'],
+        )));
 
         $processorCalled = false;
         $output = $this->resolve($this->processor('{"fresh":true}', $processorCalled), $operation);
@@ -340,10 +342,10 @@ class OperationResponseCacheTest extends UnitTestCase
             ->with(self::anything(), self::anything(), ['recipeId' => '42'], self::anything())
             ->willReturn([]);
 
-        $operation = $this->createOperation(responseCacheSettings: ResponseCacheSettings::create([
-            'enabled' => true,
-            'tagExpressions' => ["'tx_test_domain_model_recipe_' ~ route['recipeId']"],
-        ]));
+        $operation = $this->createOperation(responseCacheSettings: ResponseCacheSettings::create(new ResponseCache(
+            enabled: true,
+            tagExpressions: ["'tx_test_domain_model_recipe_' ~ route['recipeId']"],
+        )));
 
         $processorCalled = false;
         $output = $this->resolve(
@@ -367,11 +369,11 @@ class OperationResponseCacheTest extends UnitTestCase
             ->method('store')
             ->with('entry-id', '{"fresh":true}', ['pages', 'fe_user_1'], self::anything());
 
-        $operation = $this->createOperation(responseCacheSettings: ResponseCacheSettings::create([
-            'enabled' => true,
-            'tags' => ['pages'],
-            'tagExpressions' => ["user.isLoggedIn() ? 'fe_user_' ~ user.getUid() : ''"],
-        ]));
+        $operation = $this->createOperation(responseCacheSettings: ResponseCacheSettings::create(new ResponseCache(
+            enabled: true,
+            tags: ['pages'],
+            tagExpressions: ["user.isLoggedIn() ? 'fe_user_' ~ user.getUid() : ''"],
+        )));
 
         $processorCalled = false;
         $output = $this->resolve($this->processor('{"fresh":true}', $processorCalled), $operation);
@@ -395,10 +397,10 @@ class OperationResponseCacheTest extends UnitTestCase
             ->method('store')
             ->with('entry-id', '{"fresh":true}', [], self::anything());
 
-        $operation = $this->createOperation(responseCacheSettings: ResponseCacheSettings::create([
-            'enabled' => true,
-            'tagExpressions' => ["user.isLoggedIn() ? 'fe_user_' ~ user.getUid() : ''"],
-        ]));
+        $operation = $this->createOperation(responseCacheSettings: ResponseCacheSettings::create(new ResponseCache(
+            enabled: true,
+            tagExpressions: ["user.isLoggedIn() ? 'fe_user_' ~ user.getUid() : ''"],
+        )));
 
         $processorCalled = false;
         $output = $this->resolve($this->processor('{"fresh":true}', $processorCalled), $operation);
@@ -421,10 +423,10 @@ class OperationResponseCacheTest extends UnitTestCase
         $this->responseCacheService->method('evaluateStoreTagExpressions')->willReturn(null);
         $this->responseCacheService->expects(self::never())->method('store');
 
-        $operation = $this->createOperation(responseCacheSettings: ResponseCacheSettings::create([
-            'enabled' => true,
-            'tagExpressions' => ['thisFunctionDoesNotExist()'],
-        ]));
+        $operation = $this->createOperation(responseCacheSettings: ResponseCacheSettings::create(new ResponseCache(
+            enabled: true,
+            tagExpressions: ['thisFunctionDoesNotExist()'],
+        )));
 
         $processorCalled = false;
         $output = $this->resolve($this->processor('{"fresh":true}', $processorCalled), $operation);
@@ -453,10 +455,10 @@ class OperationResponseCacheTest extends UnitTestCase
             ->method('store')
             ->with('entry-id', '{"fresh":true}', ['author_1'], self::anything());
 
-        $operation = $this->createOperation(responseCacheSettings: ResponseCacheSettings::create([
-            'enabled' => true,
-            'memberTagExpressions' => ["'author_' ~ object.getAuthor().getUid()"],
-        ]));
+        $operation = $this->createOperation(responseCacheSettings: ResponseCacheSettings::create(new ResponseCache(
+            enabled: true,
+            memberTagExpressions: ["'author_' ~ object.getAuthor().getUid()"],
+        )));
 
         $processorCalled = false;
         $output = $this->resolve($this->processor('{"fresh":true}', $processorCalled), $operation, result: $entity);
@@ -491,10 +493,10 @@ class OperationResponseCacheTest extends UnitTestCase
             ->method('store')
             ->with('entry-id', '{"fresh":true}', ['author_1', 'author_2'], self::anything());
 
-        $operation = $this->createOperation(responseCacheSettings: ResponseCacheSettings::create([
-            'enabled' => true,
-            'memberTagExpressions' => ["'author_' ~ object.getAuthor().getUid()"],
-        ]));
+        $operation = $this->createOperation(responseCacheSettings: ResponseCacheSettings::create(new ResponseCache(
+            enabled: true,
+            memberTagExpressions: ["'author_' ~ object.getAuthor().getUid()"],
+        )));
 
         $processorCalled = false;
         $output = $this->resolve(
@@ -522,10 +524,10 @@ class OperationResponseCacheTest extends UnitTestCase
             ->method('store')
             ->with('entry-id', '{"fresh":true}', [], self::anything());
 
-        $operation = $this->createOperation(responseCacheSettings: ResponseCacheSettings::create([
-            'enabled' => true,
-            'memberTagExpressions' => ["'author_' ~ object.getAuthor().getUid()"],
-        ]));
+        $operation = $this->createOperation(responseCacheSettings: ResponseCacheSettings::create(new ResponseCache(
+            enabled: true,
+            memberTagExpressions: ["'author_' ~ object.getAuthor().getUid()"],
+        )));
 
         $processorCalled = false;
         $output = $this->resolve(
@@ -552,10 +554,10 @@ class OperationResponseCacheTest extends UnitTestCase
         $this->responseCacheService->method('evaluateStoreTagExpressions')->willReturn(null);
         $this->responseCacheService->expects(self::never())->method('store');
 
-        $operation = $this->createOperation(responseCacheSettings: ResponseCacheSettings::create([
-            'enabled' => true,
-            'memberTagExpressions' => ['thisFunctionDoesNotExist()'],
-        ]));
+        $operation = $this->createOperation(responseCacheSettings: ResponseCacheSettings::create(new ResponseCache(
+            enabled: true,
+            memberTagExpressions: ['thisFunctionDoesNotExist()'],
+        )));
 
         $processorCalled = false;
         $output = $this->resolve(
@@ -592,10 +594,10 @@ class OperationResponseCacheTest extends UnitTestCase
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects(self::once())->method('warning');
 
-        $operation = $this->createOperation(responseCacheSettings: ResponseCacheSettings::create([
-            'enabled' => true,
-            'memberTagExpressions' => ["'author_' ~ object.getAuthor().getUid()"],
-        ]));
+        $operation = $this->createOperation(responseCacheSettings: ResponseCacheSettings::create(new ResponseCache(
+            enabled: true,
+            memberTagExpressions: ["'author_' ~ object.getAuthor().getUid()"],
+        )));
 
         $operationResponseCache = $this->createOperationResponseCache();
         $operationResponseCache->setLogger($logger);
@@ -626,9 +628,9 @@ class OperationResponseCacheTest extends UnitTestCase
         $this->responseCacheService->expects(self::never())->method('store');
 
         $operation = $this->createOperation(
-            cacheInvalidationSettings: CacheInvalidationSettings::create([
-                'tags' => ['tx_test_domain_model_recipe'],
-            ]),
+            cacheInvalidationSettings: CacheInvalidationSettings::create(new CacheInvalidation(
+                tags: ['tx_test_domain_model_recipe'],
+            )),
             isMethodGet: false
         );
 
@@ -658,9 +660,9 @@ class OperationResponseCacheTest extends UnitTestCase
             ->with(self::anything(), ['tx_test_domain_model_recipe']);
 
         $operation = $this->createOperation(
-            cacheInvalidationSettings: CacheInvalidationSettings::create([
-                'tags' => ['tx_test_domain_model_recipe'],
-            ]),
+            cacheInvalidationSettings: CacheInvalidationSettings::create(new CacheInvalidation(
+                tags: ['tx_test_domain_model_recipe'],
+            )),
             isMethodGet: false
         );
 
@@ -691,9 +693,9 @@ class OperationResponseCacheTest extends UnitTestCase
             ->willReturn([]);
 
         $operation = $this->createOperation(
-            cacheInvalidationSettings: CacheInvalidationSettings::create([
-                'tagExpressions' => ["'tx_test_domain_model_recipe_' ~ route['recipeId']"],
-            ]),
+            cacheInvalidationSettings: CacheInvalidationSettings::create(new CacheInvalidation(
+                tagExpressions: ["'tx_test_domain_model_recipe_' ~ route['recipeId']"],
+            )),
             isMethodGet: false
         );
 
@@ -720,10 +722,10 @@ class OperationResponseCacheTest extends UnitTestCase
             ->with(['tx_test_domain_model_recipe', 'fe_user_1']);
 
         $operation = $this->createOperation(
-            cacheInvalidationSettings: CacheInvalidationSettings::create([
-                'tags' => ['tx_test_domain_model_recipe'],
-                'tagExpressions' => ["'fe_user_' ~ user.getUid()"],
-            ]),
+            cacheInvalidationSettings: CacheInvalidationSettings::create(new CacheInvalidation(
+                tags: ['tx_test_domain_model_recipe'],
+                tagExpressions: ["'fe_user_' ~ user.getUid()"],
+            )),
             isMethodGet: false
         );
 
@@ -755,9 +757,9 @@ class OperationResponseCacheTest extends UnitTestCase
             ->willReturn([]);
 
         $operation = $this->createOperation(
-            cacheInvalidationSettings: CacheInvalidationSettings::create([
-                'tagExpressions' => ["object != null ? 'tx_test_domain_model_recipe_' ~ object.getUid() : ''"],
-            ]),
+            cacheInvalidationSettings: CacheInvalidationSettings::create(new CacheInvalidation(
+                tagExpressions: ["object != null ? 'tx_test_domain_model_recipe_' ~ object.getUid() : ''"],
+            )),
             isMethodGet: false
         );
 
@@ -789,9 +791,9 @@ class OperationResponseCacheTest extends UnitTestCase
             ->willReturn([]);
 
         $operation = $this->createOperation(
-            cacheInvalidationSettings: CacheInvalidationSettings::create([
-                'tagExpressions' => ["object != null ? 'tx_test_domain_model_recipe_' ~ object.getUid() : ''"],
-            ]),
+            cacheInvalidationSettings: CacheInvalidationSettings::create(new CacheInvalidation(
+                tagExpressions: ["object != null ? 'tx_test_domain_model_recipe_' ~ object.getUid() : ''"],
+            )),
             isMethodGet: false
         );
 
@@ -823,10 +825,10 @@ class OperationResponseCacheTest extends UnitTestCase
             ->with(['tx_test_domain_model_recipe']);
 
         $operation = $this->createOperation(
-            cacheInvalidationSettings: CacheInvalidationSettings::create([
-                'tags' => ['tx_test_domain_model_recipe'],
-                'tagExpressions' => ['thisFunctionDoesNotExist()'],
-            ]),
+            cacheInvalidationSettings: CacheInvalidationSettings::create(new CacheInvalidation(
+                tags: ['tx_test_domain_model_recipe'],
+                tagExpressions: ['thisFunctionDoesNotExist()'],
+            )),
             isMethodGet: false
         );
 
@@ -848,7 +850,7 @@ class OperationResponseCacheTest extends UnitTestCase
         $this->responseCacheService->expects(self::never())->method('flushByTags');
 
         $operation = $this->createOperation(
-            cacheInvalidationSettings: CacheInvalidationSettings::create(['tags' => ['some_tag']]),
+            cacheInvalidationSettings: CacheInvalidationSettings::create(new CacheInvalidation(tags: ['some_tag'])),
             isMethodGet: false
         );
 
@@ -876,9 +878,9 @@ class OperationResponseCacheTest extends UnitTestCase
         $this->responseCacheService->expects(self::never())->method('store');
 
         $operation = $this->createOperation(
-            cacheInvalidationSettings: CacheInvalidationSettings::create([
-                'tags' => ['tx_test_domain_model_recipe'],
-            ]),
+            cacheInvalidationSettings: CacheInvalidationSettings::create(new CacheInvalidation(
+                tags: ['tx_test_domain_model_recipe'],
+            )),
             isMethodGet: true
         );
 
@@ -905,10 +907,10 @@ class OperationResponseCacheTest extends UnitTestCase
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects(self::exactly(2))->method('warning');
 
-        $operation = $this->createOperation(responseCacheSettings: ResponseCacheSettings::create([
-            'enabled' => true,
-            'tags' => ['invalid tag with spaces', 'tag/with/slash'],
-        ]));
+        $operation = $this->createOperation(responseCacheSettings: ResponseCacheSettings::create(new ResponseCache(
+            enabled: true,
+            tags: ['invalid tag with spaces', 'tag/with/slash'],
+        )));
 
         $operationResponseCache = $this->createOperationResponseCache();
         $operationResponseCache->setLogger($logger);
@@ -1207,7 +1209,7 @@ class OperationResponseCacheTest extends UnitTestCase
             : $this->createMock(OperationInterface::class);
         $operation->method('isMethodGet')->willReturn($isMethodGet);
         $operation->method('getResponseCacheSettings')->willReturn(
-            $responseCacheSettings ?? ResponseCacheSettings::create(['enabled' => true])
+            $responseCacheSettings ?? ResponseCacheSettings::create(new ResponseCache(enabled: true))
         );
         $operation->method('getCacheInvalidationSettings')->willReturn(
             $cacheInvalidationSettings ?? CacheInvalidationSettings::create()
@@ -1229,7 +1231,7 @@ class OperationResponseCacheTest extends UnitTestCase
         $operation->method('getPath')->willReturn('/books');
         $operation->method('isMethodGet')->willReturn(true);
         $operation->method('getResponseCacheSettings')->willReturn(
-            ResponseCacheSettings::create(['enabled' => true])
+            ResponseCacheSettings::create(new ResponseCache(enabled: true))
         );
 
         return $operation;
@@ -1247,7 +1249,7 @@ class OperationResponseCacheTest extends UnitTestCase
         $operation->method('getApiResource')->willReturn($apiResource);
         $operation->method('isMethodGet')->willReturn(true);
         $operation->method('getResponseCacheSettings')->willReturn(
-            ResponseCacheSettings::create(['enabled' => true])
+            ResponseCacheSettings::create(new ResponseCache(enabled: true))
         );
 
         return $operation;

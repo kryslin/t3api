@@ -6,81 +6,68 @@ namespace SourceBroker\T3api\Tests\Unit\Domain\Model;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use SourceBroker\T3api\Attribute\Settings\Pagination as PaginationSettings;
 use SourceBroker\T3api\Domain\Model\Pagination;
 use Symfony\Component\HttpFoundation\Request;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 class PaginationTest extends UnitTestCase
 {
-    /**
-     * $GLOBALS['TYPO3_CONF_VARS'] is not available in test environment, so we need to copy default pagination settings
-     */
-    public const DEFAULT_API_RESOURCE_PAGINATION_ATTRIBUTES = [
-        'pagination_enabled' => true,
-        'pagination_client_enabled' => false,
-        'pagination_items_per_page' => 30,
-        'maximum_items_per_page' => 9999999,
-        'pagination_client_items_per_page' => false,
-        'items_per_page_parameter_name' => 'itemsPerPage',
-        'enabled_parameter_name' => 'pagination',
-        'page_parameter_name' => 'page',
-    ];
-
     public static function isEnabledReturnsCorrectStateDataProvider(): array
     {
         return [
             'Pagination disabled' => [
                 [
-                    'pagination_enabled' => false,
-                    'pagination_client_enabled' => false,
+                    'enabled' => false,
+                    'clientEnabled' => false,
                 ],
                 '',
                 false,
             ],
             'Client pagination allowed but disabled' => [
                 [
-                    'pagination_enabled' => false,
-                    'pagination_client_enabled' => true,
+                    'enabled' => false,
+                    'clientEnabled' => true,
                 ],
                 'https://example.com/_api/',
                 false,
             ],
             'Client pagination allowed and enabled' => [
                 [
-                    'pagination_enabled' => false,
-                    'pagination_client_enabled' => true,
+                    'enabled' => false,
+                    'clientEnabled' => true,
                 ],
                 'https://example.com/_api/?pagination=1',
                 true,
             ],
             'Client pagination not allowed but tried to be enabled' => [
                 [
-                    'pagination_enabled' => false,
-                    'pagination_client_enabled' => false,
+                    'enabled' => false,
+                    'clientEnabled' => false,
                 ],
                 'https://example.com/_api/?pagination=1',
                 false,
             ],
             'Server pagination enabled' => [
                 [
-                    'pagination_enabled' => true,
-                    'pagination_client_enabled' => false,
+                    'enabled' => true,
+                    'clientEnabled' => false,
                 ],
                 '',
                 true,
             ],
             'Server and client pagination enabled' => [
                 [
-                    'pagination_enabled' => true,
-                    'pagination_client_enabled' => true,
+                    'enabled' => true,
+                    'clientEnabled' => true,
                 ],
                 '',
                 true,
             ],
             'Server and client pagination enabled but disabled by client parameter' => [
                 [
-                    'pagination_enabled' => true,
-                    'pagination_client_enabled' => true,
+                    'enabled' => true,
+                    'clientEnabled' => true,
                 ],
                 'https://example.com/_api/?pagination=0',
                 false,
@@ -95,7 +82,7 @@ class PaginationTest extends UnitTestCase
     #[DataProvider('isEnabledReturnsCorrectStateDataProvider')]
     #[Test]
     public static function isEnabledReturnsCorrectState(
-        array $paginationAttributes,
+        array $paginationSettings,
         string $requestUri,
         bool $expectedResult
     ): void {
@@ -103,7 +90,7 @@ class PaginationTest extends UnitTestCase
 
         self::assertSame(
             $expectedResult,
-            (self::getPaginationInstance($paginationAttributes, $request))->isEnabled()
+            (self::getPaginationInstance($paginationSettings, $request))->isEnabled()
         );
     }
 
@@ -112,39 +99,39 @@ class PaginationTest extends UnitTestCase
         return [
             'Maximum items per page overwrites items per page request by client' => [
                 [
-                    'maximum_items_per_page' => 15,
-                    'pagination_client_items_per_page' => true,
+                    'maximumItemsPerPage' => 15,
+                    'clientItemsPerPage' => true,
                 ],
                 'https://example.com/_api/?itemsPerPage=100',
                 15,
             ],
             'Custom client parameter name for items per page works' => [
                 [
-                    'pagination_client_items_per_page' => true,
-                    'items_per_page_parameter_name' => 'numberOfItemsPerPage',
+                    'clientItemsPerPage' => true,
+                    'itemsPerPageParameterName' => 'numberOfItemsPerPage',
                 ],
                 'https://example.com/_api/?numberOfItemsPerPage=8',
                 8,
             ],
             'Client can change items per page if maximum is not exceeded' => [
                 [
-                    'maximum_items_per_page' => 50,
-                    'pagination_client_items_per_page' => true,
+                    'maximumItemsPerPage' => 50,
+                    'clientItemsPerPage' => true,
                 ],
                 'https://example.com/_api/?itemsPerPage=35',
                 35,
             ],
             'Default number of items per page works' => [
                 [
-                    'pagination_items_per_page' => 5,
+                    'itemsPerPage' => 5,
                 ],
                 '',
                 5,
             ],
             'Items per page client parameter is ignored if not enabled' => [
                 [
-                    'pagination_items_per_page' => 30,
-                    'pagination_client_items_per_page' => false,
+                    'itemsPerPage' => 30,
+                    'clientItemsPerPage' => false,
                 ],
                 'https://example.com/_api/?itemsPerPage=45',
                 30,
@@ -159,7 +146,7 @@ class PaginationTest extends UnitTestCase
     #[DataProvider('getNumberOfItemsPerPageReturnsCorrectValueDataProvider')]
     #[Test]
     public static function getNumberOfItemsPerPageReturnsCorrectValue(
-        array $paginationAttributes,
+        array $paginationSettings,
         string $requestUri,
         int $expectedResult
     ): void {
@@ -167,15 +154,13 @@ class PaginationTest extends UnitTestCase
 
         self::assertSame(
             $expectedResult,
-            (self::getPaginationInstance($paginationAttributes, $request))->getNumberOfItemsPerPage()
+            (self::getPaginationInstance($paginationSettings, $request))->getNumberOfItemsPerPage()
         );
     }
 
-    protected static function getPaginationInstance(array $attributes = [], ?Request $request = null): Pagination
+    protected static function getPaginationInstance(array $settings = [], ?Request $request = null): Pagination
     {
-        $pagination = Pagination::create(
-            array_merge(self::DEFAULT_API_RESOURCE_PAGINATION_ATTRIBUTES, $attributes)
-        );
+        $pagination = Pagination::create(new PaginationSettings(...$settings));
 
         if ($request !== null) {
             $pagination->setParametersFromRequest($request);

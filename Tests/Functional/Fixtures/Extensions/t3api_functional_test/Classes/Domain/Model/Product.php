@@ -6,6 +6,9 @@ namespace T3apiTests\FunctionalTest\Domain\Model;
 
 use SourceBroker\T3api\Attribute\ApiFilter;
 use SourceBroker\T3api\Attribute\ApiResource;
+use SourceBroker\T3api\Attribute\Operation\Get;
+use SourceBroker\T3api\Attribute\Operation\GetCollection;
+use SourceBroker\T3api\Attribute\Settings\Pagination;
 use SourceBroker\T3api\Filter\OrderFilter;
 use SourceBroker\T3api\Filter\SearchFilter;
 use T3apiTests\FunctionalTest\Filter\CategoryOrderFilter;
@@ -24,19 +27,11 @@ use TYPO3\CMS\Extbase\Persistence\ObjectStorage;
  * `MaxTitleLengthFilter` declarations cover both hand-off directions between the statement modifiers.
  */
 #[ApiResource(
-    collectionOperations: [
-        'get' => [
-            'path' => '/products',
-        ],
+    operations: [
+        new GetCollection(path: '/products'),
+        new Get(path: '/products/{id}'),
     ],
-    itemOperations: [
-        'get' => [
-            'path' => '/products/{id}',
-        ],
-    ],
-    attributes: [
-        'pagination_client_items_per_page' => true,
-    ],
+    pagination: new Pagination(clientItemsPerPage: true),
 )]
 #[ApiFilter(FixedOrderFilter::class, arguments: ['parameterName' => 'fixedOrder'])]
 #[ApiFilter(FixedOrderFilter::class, arguments: ['parameterName' => 'tieBreakOrder'])]

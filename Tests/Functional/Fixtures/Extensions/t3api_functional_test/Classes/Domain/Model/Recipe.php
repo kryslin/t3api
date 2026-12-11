@@ -6,6 +6,10 @@ namespace T3apiTests\FunctionalTest\Domain\Model;
 
 use SourceBroker\T3api\Attribute\ApiResource;
 use SourceBroker\T3api\Attribute as T3api;
+use SourceBroker\T3api\Attribute\Operation\Get;
+use SourceBroker\T3api\Attribute\Operation\Patch;
+use SourceBroker\T3api\Attribute\Operation\Post;
+use SourceBroker\T3api\Attribute\Operation\Put;
 use SourceBroker\T3api\Attribute\ORM\Cascade;
 use TYPO3\CMS\Extbase\DomainObject\AbstractEntity;
 use TYPO3\CMS\Extbase\Persistence\ObjectStorage;
@@ -15,32 +19,26 @@ use TYPO3\CMS\Extbase\Persistence\ObjectStorage;
  * and with files (`sys_file`, not references) in `logo` (API resource class) and `logos` (Extbase's `File` class).
  */
 #[ApiResource(
-    collectionOperations: [
-        'post' => [
-            'method' => 'POST',
-            'path' => '/recipes',
-            'normalizationContext' => ['groups' => ['api_recipe']],
-            'denormalizationContext' => ['groups' => ['api_recipe_write']],
-        ],
-    ],
-    itemOperations: [
-        'get' => [
-            'path' => '/recipes/{id}',
-            'normalizationContext' => ['groups' => ['api_recipe']],
-            'denormalizationContext' => ['groups' => ['api_recipe_write']],
-        ],
-        'patch' => [
-            'method' => 'PATCH',
-            'path' => '/recipes/{id}',
-            'normalizationContext' => ['groups' => ['api_recipe']],
-            'denormalizationContext' => ['groups' => ['api_recipe_write']],
-        ],
-        'put' => [
-            'method' => 'PUT',
-            'path' => '/recipes/{id}',
-            'normalizationContext' => ['groups' => ['api_recipe']],
-            'denormalizationContext' => ['groups' => ['api_recipe_write']],
-        ],
+    operations: [
+        new Post(
+            path: '/recipes',
+            normalizationContext: ['groups' => ['api_recipe']],
+            denormalizationContext: ['groups' => ['api_recipe_write']],
+        ),
+        new Get(
+            path: '/recipes/{id}',
+            normalizationContext: ['groups' => ['api_recipe']],
+        ),
+        new Patch(
+            path: '/recipes/{id}',
+            normalizationContext: ['groups' => ['api_recipe']],
+            denormalizationContext: ['groups' => ['api_recipe_write']],
+        ),
+        new Put(
+            path: '/recipes/{id}',
+            normalizationContext: ['groups' => ['api_recipe']],
+            denormalizationContext: ['groups' => ['api_recipe_write']],
+        ),
     ],
 )]
 class Recipe extends AbstractEntity

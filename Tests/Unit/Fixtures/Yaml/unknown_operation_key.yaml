@@ -1,0 +1,8 @@
+SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\PlainBook:
+  operations:
+    - type: GetCollection
+      path: /books
+    - type: Get
+      path: /books/{id}
+      normalisationContext:
+        groups: [api_book]

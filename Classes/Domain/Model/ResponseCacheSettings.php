@@ -4,15 +4,13 @@ declare(strict_types=1);
 
 namespace SourceBroker\T3api\Domain\Model;
 
-use SourceBroker\T3api\Utility\ParameterUtility;
+use SourceBroker\T3api\Attribute\Settings\ResponseCache;
 
-class ResponseCacheSettings extends AbstractOperationResourceSettings
+class ResponseCacheSettings
 {
     public const DEFAULT_LIFETIME_IN_SECONDS = 86400;
 
     protected bool $enabled = false;
-
-    protected bool $explicitlyConfigured = false;
 
     protected int $lifetime = self::DEFAULT_LIFETIME_IN_SECONDS;
 
@@ -41,68 +39,33 @@ class ResponseCacheSettings extends AbstractOperationResourceSettings
     protected array $memberTagExpressions = [];
 
     /**
-     * @param array $attributes
-     * @param ResponseCacheSettings|null $base
-     * @return ResponseCacheSettings
+     * Declared settings enable the cache unless `enabled` is `false`, so a resource (or operation) turns caching on
+     * simply by declaring it. Without declared settings the base (resource, or the disabled default) decides.
      */
-    public static function create(
-        array $attributes = [],
-        ?AbstractOperationResourceSettings $base = null
-    ): AbstractOperationResourceSettings {
-        $responseCacheSettings = parent::create($attributes, $base);
-        $responseCacheSettings->explicitlyConfigured = $attributes !== [];
-        $responseCacheSettings->enabled = self::resolveEnabled($attributes, $responseCacheSettings->enabled);
-        $responseCacheSettings->lifetime = isset($attributes['lifetime'])
-            ? (int)$attributes['lifetime'] : $responseCacheSettings->lifetime;
-        $responseCacheSettings->readCondition = $attributes['readCondition'] ?? $responseCacheSettings->readCondition;
-        $responseCacheSettings->writeCondition = $attributes['writeCondition'] ?? $responseCacheSettings->writeCondition;
-        $responseCacheSettings->identifierExpressions = $attributes['identifierExpressions']
+    public static function create(?ResponseCache $settings = null, ?self $base = null): self
+    {
+        $responseCacheSettings = $base !== null ? clone $base : new self();
+        if ($settings === null) {
+            return $responseCacheSettings;
+        }
+
+        $responseCacheSettings->enabled = $settings->enabled ?? true;
+        $responseCacheSettings->lifetime = $settings->lifetime ?? $responseCacheSettings->lifetime;
+        $responseCacheSettings->readCondition = $settings->readCondition ?? $responseCacheSettings->readCondition;
+        $responseCacheSettings->writeCondition = $settings->writeCondition ?? $responseCacheSettings->writeCondition;
+        $responseCacheSettings->identifierExpressions = $settings->identifierExpressions
             ?? $responseCacheSettings->identifierExpressions;
-        $responseCacheSettings->tags = $attributes['tags'] ?? $responseCacheSettings->tags;
-        $responseCacheSettings->tagExpressions = $attributes['tagExpressions']
-            ?? $responseCacheSettings->tagExpressions;
-        $responseCacheSettings->memberTagExpressions = $attributes['memberTagExpressions']
+        $responseCacheSettings->tags = $settings->tags ?? $responseCacheSettings->tags;
+        $responseCacheSettings->tagExpressions = $settings->tagExpressions ?? $responseCacheSettings->tagExpressions;
+        $responseCacheSettings->memberTagExpressions = $settings->memberTagExpressions
             ?? $responseCacheSettings->memberTagExpressions;
 
         return $responseCacheSettings;
     }
 
-    /**
-     * An explicit `enabled` key always wins. Otherwise a non-empty attributes block implies
-     * caching is enabled - this lets a resource (or operation) turn caching on simply by
-     * declaring any cache option, without repeating `"enabled"=true`. An empty block inherits
-     * whatever the base (resource, or the disabled default) already decided.
-     */
-    private static function resolveEnabled(array $attributes, bool $baseEnabled): bool
-    {
-        if (isset($attributes['enabled'])) {
-            return ParameterUtility::toBoolean($attributes['enabled']);
-        }
-
-        if ($attributes !== []) {
-            return true;
-        }
-
-        return $baseEnabled;
-    }
-
     public function isEnabled(): bool
     {
         return $this->enabled;
-    }
-
-    /**
-     * True when THIS settings object's own `attributes` block was non-empty - a resource-level
-     * block, or a per-operation block declared directly on the operation. False when the
-     * settings were produced purely by cascading a base's values forward (an empty per-operation
-     * `attributes` block inheriting a resource-level block, or the disabled default), even though
-     * `isEnabled()` may still report `true` in that case. Used to tell apart "this operation
-     * itself configured `cache`" from "this operation merely inherited `cache`" - see
-     * {@see \SourceBroker\T3api\Service\ApiResourceConfigurationValidator}.
-     */
-    public function wasExplicitlyConfigured(): bool
-    {
-        return $this->explicitlyConfigured;
     }
 
     public function getLifetime(): int

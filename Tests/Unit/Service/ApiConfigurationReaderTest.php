@@ -12,6 +12,7 @@ use SourceBroker\T3api\Filter\OrderFilter;
 use SourceBroker\T3api\Filter\SearchFilter;
 use SourceBroker\T3api\Service\ApiConfigurationReader;
 use SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\AttributeBook;
+use SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\InvalidOperationBook;
 use SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\PlainBook;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
@@ -20,7 +21,19 @@ class ApiConfigurationReaderTest extends UnitTestCase
     #[Test]
     public function apiResourceIsReadFromAttribute(): void
     {
-        self::assertSame(3600, $this->getApiResource(AttributeBook::class)->getAttributes()['cache']['lifetime']);
+        self::assertSame(3600, $this->getApiResource(AttributeBook::class)?->cache?->lifetime);
+    }
+
+    #[Test]
+    public function operationWithArgumentOfAnotherOperationThrowsExceptionWithClass(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionCode(1797010427315);
+        $this->expectExceptionMessage(
+            'Attribute `' . ApiResource::class . '` of `' . InvalidOperationBook::class . '` is invalid: Unknown named parameter $cache'
+        );
+
+        $this->getApiResource(InvalidOperationBook::class);
     }
 
     #[Test]

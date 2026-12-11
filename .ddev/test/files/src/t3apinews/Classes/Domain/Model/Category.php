@@ -7,25 +7,22 @@ use SourceBroker\T3api\Filter\OrderFilter;
 use TYPO3\CMS\Extbase\Domain\Model\FileReference;
 
 #[T3api\ApiResource(
-    collectionOperations: [
-        'get' => [
-            'path' => '/news/categories',
-            'normalizationContext' => ['groups' => ['api_get_collection_t3apinews_category']],
-        ],
-        'post' => [
-            'method' => 'POST',
-            'path' => '/news/categories',
-            'normalizationContext' => ['groups' => ['api_post_item_t3apinews_category']],
-        ],
+    operations: [
+        new T3api\Operation\GetCollection(
+            path: '/news/categories',
+            normalizationContext: ['groups' => ['api_get_collection_t3apinews_category']],
+        ),
+        new T3api\Operation\Post(
+            path: '/news/categories',
+            normalizationContext: ['groups' => ['api_post_item_t3apinews_category']],
+        ),
+        new T3api\Operation\Get(
+            path: '/news/categories/{id}',
+            normalizationContext: ['groups' => ['api_get_item_t3apinews_category']],
+        ),
+        new T3api\Operation\Delete(path: '/news/categories/{id}'),
     ],
-    itemOperations: [
-        'get' => [
-            'path' => '/news/categories/{id}',
-            'normalizationContext' => ['groups' => ['api_get_item_t3apinews_category']],
-        ],
-        'delete' => ['method' => 'DELETE', 'path' => '/news/categories/{id}'],
-    ],
-    attributes: ['persistence' => ['storagePid' => '3', 'recursive' => 1]],
+    persistence: new T3api\Settings\Persistence(storagePid: '3', recursive: 1),
 )]
 #[T3api\ApiFilter(OrderFilter::class, properties: ['uid', 'title'])]
 class Category extends \GeorgRinger\News\Domain\Model\Category

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SourceBroker\T3api\Domain\Model;
 
+use SourceBroker\T3api\Attribute\Operation\Operation;
+
 class CollectionOperation extends AbstractOperation
 {
     /**
@@ -13,10 +15,10 @@ class CollectionOperation extends AbstractOperation
 
     protected Pagination $pagination;
 
-    public function __construct(string $key, ApiResource $apiResource, array $params)
+    public function __construct(Operation $operation, ApiResource $apiResource)
     {
-        parent::__construct($key, $apiResource, $params);
-        $this->pagination = Pagination::create($params['attributes'] ?? [], $apiResource->getPagination());
+        parent::__construct($operation, $apiResource);
+        $this->pagination = Pagination::create($operation->pagination, $apiResource->getPagination());
     }
 
     public function addFilter(ApiFilter $apiFilter): void

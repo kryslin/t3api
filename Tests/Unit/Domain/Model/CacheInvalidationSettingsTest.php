@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace SourceBroker\T3api\Tests\Unit\Domain\Model;
 
 use PHPUnit\Framework\Attributes\Test;
+use SourceBroker\T3api\Attribute\Settings\CacheInvalidation;
 use SourceBroker\T3api\Domain\Model\CacheInvalidationSettings;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 class CacheInvalidationSettingsTest extends UnitTestCase
 {
     #[Test]
-    public function createWithoutAttributesOrBaseHasNoTags(): void
+    public function createWithoutSettingsOrBaseHasNoTags(): void
     {
         self::assertSame([], CacheInvalidationSettings::create()->getTags());
         self::assertSame([], CacheInvalidationSettings::create()->getTagExpressions());
@@ -20,9 +21,9 @@ class CacheInvalidationSettingsTest extends UnitTestCase
     #[Test]
     public function createAppliesGivenTags(): void
     {
-        $settings = CacheInvalidationSettings::create([
-            'tags' => ['tx_myext_domain_model_recipe'],
-        ]);
+        $settings = CacheInvalidationSettings::create(new CacheInvalidation(
+            tags: ['tx_myext_domain_model_recipe'],
+        ));
 
         self::assertSame(['tx_myext_domain_model_recipe'], $settings->getTags());
     }
@@ -30,23 +31,23 @@ class CacheInvalidationSettingsTest extends UnitTestCase
     #[Test]
     public function createAppliesGivenTagExpressions(): void
     {
-        $settings = CacheInvalidationSettings::create([
-            'tagExpressions' => ["'fe_user_' ~ user.getUid()"],
-        ]);
+        $settings = CacheInvalidationSettings::create(new CacheInvalidation(
+            tagExpressions: ["'fe_user_' ~ user.getUid()"],
+        ));
 
         self::assertSame(["'fe_user_' ~ user.getUid()"], $settings->getTagExpressions());
     }
 
     /**
-     * Mirrors an operation declaring its own `attributes={"cacheInvalidation"={"tags"={...}}}`
-     * block - the given tags override the resource-level value wholesale (no per-entry merging).
+     * Mirrors an operation declaring its own `cacheInvalidation` with
+     * `tags` - the given tags override the resource-level value wholesale (no per-entry merging).
      */
     #[Test]
-    public function createOverridesBaseTagsWhenAttributesAreGiven(): void
+    public function createOverridesBaseTagsWhenSettingsAreGiven(): void
     {
-        $base = CacheInvalidationSettings::create(['tags' => ['resource_tag']]);
+        $base = CacheInvalidationSettings::create(new CacheInvalidation(tags: ['resource_tag']));
 
-        $overridden = CacheInvalidationSettings::create(['tags' => ['operation_tag']], $base);
+        $overridden = CacheInvalidationSettings::create(new CacheInvalidation(tags: ['operation_tag']), $base);
 
         self::assertSame(['operation_tag'], $overridden->getTags());
     }
@@ -59,13 +60,13 @@ class CacheInvalidationSettingsTest extends UnitTestCase
     #[Test]
     public function createOverridesTagExpressionsWhileInheritingTagsFromBase(): void
     {
-        $base = CacheInvalidationSettings::create([
-            'tags' => ['resource_tag'],
-            'tagExpressions' => ["'resource_' ~ user.getUid()"],
-        ]);
+        $base = CacheInvalidationSettings::create(new CacheInvalidation(
+            tags: ['resource_tag'],
+            tagExpressions: ["'resource_' ~ user.getUid()"],
+        ));
 
         $overridden = CacheInvalidationSettings::create(
-            ['tagExpressions' => ["'operation_' ~ user.getUid()"]],
+            new CacheInvalidation(tagExpressions: ["'operation_' ~ user.getUid()"]),
             $base
         );
 
@@ -78,55 +79,22 @@ class CacheInvalidationSettingsTest extends UnitTestCase
      * tags cascade down unchanged.
      */
     #[Test]
-    public function createInheritsBaseTagsWhenAttributesAreAbsent(): void
+    public function createInheritsBaseTagsWhenSettingsAreAbsent(): void
     {
-        $base = CacheInvalidationSettings::create(['tags' => ['resource_tag']]);
+        $base = CacheInvalidationSettings::create(new CacheInvalidation(tags: ['resource_tag']));
 
-        $inherited = CacheInvalidationSettings::create([], $base);
+        $inherited = CacheInvalidationSettings::create(null, $base);
 
         self::assertSame(['resource_tag'], $inherited->getTags());
     }
 
     #[Test]
-    public function createInheritsBaseTagExpressionsWhenAttributesAreAbsent(): void
+    public function createInheritsBaseTagExpressionsWhenSettingsAreAbsent(): void
     {
-        $base = CacheInvalidationSettings::create(['tagExpressions' => ["'fe_user_' ~ user.getUid()"]]);
+        $base = CacheInvalidationSettings::create(new CacheInvalidation(tagExpressions: ["'fe_user_' ~ user.getUid()"]));
 
-        $inherited = CacheInvalidationSettings::create([], $base);
+        $inherited = CacheInvalidationSettings::create(null, $base);
 
         self::assertSame(["'fe_user_' ~ user.getUid()"], $inherited->getTagExpressions());
-    }
-
-    #[Test]
-    public function createWithoutAttributesOrBaseWasNotExplicitlyConfigured(): void
-    {
-        self::assertFalse(CacheInvalidationSettings::create()->wasExplicitlyConfigured());
-    }
-
-    #[Test]
-    public function createWithNonEmptyAttributesWasExplicitlyConfigured(): void
-    {
-        self::assertTrue(
-            CacheInvalidationSettings::create(['tags' => ['tx_myext_domain_model_recipe']])->wasExplicitlyConfigured()
-        );
-    }
-
-    /**
-     * Mirrors an operation declaring no `attributes.cacheInvalidation` block of its own while the
-     * resource level does - the resource-level block cascades its resolved values (e.g. `tags`)
-     * onto the operation, but the operation's own settings object must NOT be reported as
-     * explicitly configured, since it did not declare anything itself. The flag is always derived
-     * from the CURRENT `create()` call's `$attributes`, never inherited from the base, even though
-     * the base itself stays explicitly configured.
-     */
-    #[Test]
-    public function createWithEmptyAttributesAndExplicitBaseIsNotExplicitlyConfiguredWhileBaseStaysExplicit(): void
-    {
-        $explicitBase = CacheInvalidationSettings::create(['tags' => ['resource_tag']]);
-
-        $inherited = CacheInvalidationSettings::create([], $explicitBase);
-
-        self::assertFalse($inherited->wasExplicitlyConfigured());
-        self::assertTrue($explicitBase->wasExplicitlyConfigured());
     }
 }

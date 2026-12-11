@@ -60,14 +60,14 @@ class InlineViewHelper extends AbstractViewHelper
         $params = $this->arguments['params'];
 
         if ($this->hasArgument('itemsPerPage')) {
-            // todo add support for `items_per_page_parameter_name` specific for selected route
-            $params[$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['pagination']['items_per_page_parameter_name']] =
+            // todo add support for `itemsPerPageParameterName` specific for selected route
+            $params[$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['pagination']['itemsPerPageParameterName']] =
                 $this->arguments['itemsPerPage'];
         }
 
         if ($this->hasArgument('page')) {
-            // todo add support for `page_parameter_name` specific for selected route
-            $params[$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['pagination']['page_parameter_name']] =
+            // todo add support for `pageParameterName` specific for selected route
+            $params[$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['pagination']['pageParameterName']] =
                 $this->arguments['page'];
         }
 

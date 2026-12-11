@@ -17,7 +17,10 @@ class ApiYamlConfigurationReader
 {
     public const DIRECTORY = 'Configuration/T3api/Resources/';
 
-    protected const KEYS = ['collectionOperations', 'itemOperations', 'attributes', 'filters', 'cascade'];
+    /**
+     * Keys read besides the arguments of `ApiResource`
+     */
+    protected const KEYS = ['filters', 'cascade'];
 
     protected const FILTER_KEYS = ['filterClass', 'strategy', 'properties', 'arguments'];
 
@@ -33,6 +36,7 @@ class ApiYamlConfigurationReader
      */
     public function __construct(
         protected ?array $files = null,
+        protected readonly ConfigurationMapper $configurationMapper = new ConfigurationMapper(),
     ) {}
 
     /**
@@ -43,6 +47,9 @@ class ApiYamlConfigurationReader
         return array_keys($this->getConfigurations());
     }
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     public function getApiResource(string $className): ?ApiResource
     {
         $configuration = $this->getConfigurations()[$className] ?? null;
@@ -51,10 +58,9 @@ class ApiYamlConfigurationReader
             return null;
         }
 
-        return new ApiResource(
-            collectionOperations: $configuration['collectionOperations'] ?? [],
-            itemOperations: $configuration['itemOperations'] ?? [],
-            attributes: $configuration['attributes'] ?? [],
+        return $this->configurationMapper->mapApiResource(
+            array_diff_key($configuration, array_flip(self::KEYS)),
+            sprintf('API resource `%s` in `%s`', $className, $this->getParsedFiles()['files'][$className])
         );
     }
 
@@ -162,7 +168,7 @@ class ApiYamlConfigurationReader
             );
         }
 
-        $unknownKeys = [array_diff(array_keys($configuration), self::KEYS)];
+        $unknownKeys = [];
         foreach ($configuration['filters'] ?? [] as $filter) {
             $unknownKeys[] = array_diff(array_keys((array)$filter), self::FILTER_KEYS);
         }
@@ -171,7 +177,7 @@ class ApiYamlConfigurationReader
         if ($unknownKeys !== []) {
             throw new \InvalidArgumentException(
                 sprintf(
-                    'Configuration of API resource `%s` in `%s` contains unknown keys: `%s`.',
+                    'Filters of API resource `%s` in `%s` contain unknown keys: `%s`.',
                     $className,
                     $file,
                     implode('`, `', $unknownKeys)
