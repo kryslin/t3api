@@ -6,24 +6,24 @@ Client side
 
 By default client can only choose the page number. Two more options can be opened to the client per resource (or globally):
 
-- ``pagination_client_enabled`` - client can enable or disable pagination by sending ``?pagination=1`` or ``?pagination=0`` (param name can be changed with ``enabled_parameter_name``). If the param is not sent, ``pagination_enabled`` setting decides.
-- ``pagination_client_items_per_page`` - client can change number of items per page by sending ``?itemsPerPage=<int>`` (param name can be changed with ``items_per_page_parameter_name``).
+- ``clientEnabled`` - client can enable or disable pagination by sending ``?pagination=1`` or ``?pagination=0`` (param name can be changed with ``enabledParameterName``). If the param is not sent, ``enabled`` setting decides.
+- ``clientItemsPerPage`` - client can change number of items per page by sending ``?itemsPerPage=<int>`` (param name can be changed with ``itemsPerPageParameterName``).
 
 .. code-block:: php
 
-   use SourceBroker\T3api\Attribute as T3api;
+   use SourceBroker\T3api\Attribute\ApiResource;
+   use SourceBroker\T3api\Attribute\Operation\GetCollection;
+   use SourceBroker\T3api\Attribute\Settings\Pagination;
 
-   #[T3api\ApiResource(
-       collectionOperations: [
-           'get' => [
-               'path' => '/news/news',
-           ],
+   #[ApiResource(
+       operations: [
+           new GetCollection(path: '/news/news'),
        ],
-       attributes: [
-           'pagination_client_enabled' => true,
-           'pagination_client_items_per_page' => true,
-           'maximum_items_per_page' => 100,
-       ],
+       pagination: new Pagination(
+           clientEnabled: true,
+           clientItemsPerPage: true,
+           maximumItemsPerPage: 100,
+       ),
    )]
    class News extends \GeorgRinger\News\Domain\Model\News
    {
@@ -31,7 +31,7 @@ By default client can only choose the page number. Two more options can be opene
 
 .. important::
 
-   Always set ``maximum_items_per_page`` when you enable ``pagination_client_items_per_page``. Number of items requested by the client is never higher than ``maximum_items_per_page``, so ``?itemsPerPage=100000`` returns 100 items with configuration above. Keep in mind that ``pagination_client_enabled`` allows the client to fetch the whole collection with ``?pagination=0`` regardless of ``maximum_items_per_page``.
+   Always set ``maximumItemsPerPage`` when you enable ``clientItemsPerPage``. Number of items requested by the client is never higher than ``maximumItemsPerPage``, so ``?itemsPerPage=100000`` returns 100 items with configuration above. Keep in mind that ``clientEnabled`` allows the client to fetch the whole collection with ``?pagination=0`` regardless of ``maximumItemsPerPage``.
 
 Number of items per page has to be an integer greater than or equal to 0, otherwise ``400 Bad Request`` is returned. ``?itemsPerPage=0`` returns no items, only ``hydra:totalItems`` - useful when the client needs only the number of all items. It can not be combined with a page greater than 1.
 

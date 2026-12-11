@@ -84,7 +84,7 @@ Method ``modifyQuery`` accepts 3 arguments:
 
 - $query (``TYPO3\CMS\Extbase\Persistence\QueryInterface``) - Instance of Extbase's query, already carrying the combined constraints of all filters.
 - $apiFilter (``SourceBroker\T3api\Domain\Model\ApiFilter``) - The filter declaration being applied.
-- $operation (``SourceBroker\T3api\Domain\Model\CollectionOperation``) - The collection operation being served, so the filter can act per endpoint (path, resource, attributes).
+- $operation (``SourceBroker\T3api\Domain\Model\CollectionOperation``) - The collection operation being served, so the filter can act per endpoint (path, resource, settings).
 
 After the constraints of all filters have been combined and applied to the query, t3api calls ``modifyQuery`` on every filter implementing this interface. Query modifiers only ever run for collection ``GET`` operations - the same scope in which filters apply at all.
 
@@ -192,10 +192,10 @@ To use your new custom filter is it just needed to pass it as first parameter in
 
 .. code-block:: php
 
-   use SourceBroker\T3api\Attribute as T3api;
+   use SourceBroker\T3api\Attribute\ApiFilter;
    use Vendor\Extension\Filter\MyCustomFilter;
 
-   #[T3api\ApiFilter(MyCustomFilter::class, properties: ['username'])]
+   #[ApiFilter(MyCustomFilter::class, properties: ['username'])]
    class User extends \TYPO3\CMS\Extbase\Domain\Model\FrontendUser
    {
    }

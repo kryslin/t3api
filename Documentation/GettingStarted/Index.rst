@@ -88,17 +88,13 @@ to our model class and define at least one :ref:`operation <operations>` (endpoi
 .. code-block:: php
 
     use SourceBroker\T3api\Attribute\ApiResource;
+    use SourceBroker\T3api\Attribute\Operation\Get;
+    use SourceBroker\T3api\Attribute\Operation\GetCollection;
 
     #[ApiResource(
-        collectionOperations: [
-            'get' => [
-                'path' => '/items',
-            ],
-        ],
-        itemOperations: [
-            'get' => [
-                'path' => '/items/{id}',
-            ],
+        operations: [
+            new GetCollection(path: '/items'),
+            new Get(path: '/items/{id}'),
         ],
     )]
     class Item extends \TYPO3\CMS\Extbase\DomainObject\AbstractEntity
@@ -127,6 +123,20 @@ Attributes
 ``Serializer\VirtualProperty``, ``Serializer\Type\Image`` and others) are PHP attributes of namespace
 ``SourceBroker\T3api\Attribute``. Options are constructor arguments of the attributes.
 
+Operations of ``ApiResource`` are objects of namespace ``SourceBroker\T3api\Attribute\Operation`` (see
+:ref:`operations`), settings are objects of namespace ``SourceBroker\T3api\Attribute\Settings`` (``Pagination``,
+``ResponseCache``, ``CacheInvalidation``, ``Persistence``, ``Upload``), set for the resource or for a single operation:
+
+.. code-block:: php
+
+    #[ApiResource(
+        operations: [
+            new GetCollection(path: '/items', pagination: new Pagination(itemsPerPage: 10)),
+            new Get(path: '/items/{id}'),
+        ],
+        persistence: new Persistence(storagePid: 3),
+    )]
+
 Filter class is the first argument of ``ApiFilter`` attribute, other options are named arguments. The attribute can be
 repeated:
 
@@ -149,8 +159,9 @@ Upgrading from 5.x - migration from annotations
 -----------------------------------------------
 
 t3api 6.0 does not read Doctrine annotations (``@T3api\ApiResource``, ``@ApiFilter`` etc.) anymore and namespace
-``SourceBroker\T3api\Annotation`` is removed. Annotations can be changed to attributes with
-`Rector <https://getrector.com>`__:
+``SourceBroker\T3api\Annotation`` is removed. Operations and settings of ``ApiResource`` are objects instead of arrays
+in ``collectionOperations``, ``itemOperations`` and ``attributes``. Both can be migrated with
+`Rector <https://getrector.com>`__ in one run:
 
 .. code-block:: php
    :caption: rector.php
@@ -159,6 +170,7 @@ t3api 6.0 does not read Doctrine annotations (``@T3api\ApiResource``, ``@ApiFilt
    use Rector\Php80\Rector\Class_\AnnotationToAttributeRector;
    use Rector\Php80\ValueObject\AnnotationToAttribute;
    use Rector\Renaming\Rector\Name\RenameClassRector;
+   use SourceBroker\T3api\Rector\ApiResourceArrayToObjectsRector;
 
    $classes = [
        'ApiResource', 'ApiFilter', 'ORM\Cascade',
@@ -181,7 +193,40 @@ t3api 6.0 does not read Doctrine annotations (``@T3api\ApiResource``, ``@ApiFilt
        ->withConfiguredRule(RenameClassRector::class, array_combine(
            array_map(static fn(string $class): string => 'SourceBroker\T3api\Annotation\\' . $class, $classes),
            array_map(static fn(string $class): string => 'SourceBroker\T3api\Attribute\\' . $class, $classes)
-       ));
+       ))
+       ->withRules([ApiResourceArrayToObjectsRector::class]);
+
+Example result:
+
+.. code-block:: php
+
+   // before
+   /**
+    * @T3api\ApiResource(
+    *     collectionOperations={
+    *         "get": {"path": "/items"},
+    *         "post": {"method": "POST", "path": "/items", "security_post_denormalize": "frontend.user.isLoggedIn"}
+    *     },
+    *     itemOperations={
+    *         "get": {"path": "/items/{id}"}
+    *     },
+    *     attributes={
+    *         "pagination_items_per_page": 20,
+    *         "persistence": {"storagePid": "3"}
+    *     }
+    * )
+    */
+
+   // after
+   #[ApiResource(
+       operations: [
+           new GetCollection(path: '/items'),
+           new Post(path: '/items', securityPostDenormalize: 'frontend.user.isLoggedIn'),
+           new Get(path: '/items/{id}'),
+       ],
+       pagination: new Pagination(itemsPerPage: 20),
+       persistence: new Persistence(storagePid: '3'),
+   )]
 
 Notes:
 
@@ -192,6 +237,28 @@ Notes:
   Rector writes attributes with fully qualified class names and keeps imports of the removed classes.
 - Own serializer types have to implement ``SourceBroker\T3api\Attribute\Serializer\Type\TypeInterface`` and need
   ``#[\Attribute]`` and a constructor with named parameters, see ``SourceBroker\T3api\Attribute\Serializer\Type\Image``.
+- ``ApiResourceArrayToObjectsRector`` migrates also ``ApiResource`` attributes with arrays, e.g. from a pre-release of
+  6.0. Use only this rule when there are no annotations.
+- Keys ignored by t3api 5.x are kept as named arguments, so PHP reports them (``Unknown named parameter``), e.g.
+  ``denormalizationContext`` of a ``GET`` operation or pagination of an item operation. Remove them.
+- ``ApiResource`` attributes which can not be migrated are left unchanged: operations or settings which are not array
+  literals (e.g. a class constant) and methods without an operation class (``POST`` item operation, ``PUT``,
+  ``PATCH`` or ``DELETE`` collection operation). Migrate them manually, see :ref:`operations`.
+- Default pagination in ``$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['pagination']`` uses the argument names of
+  ``Pagination``. Rename the keys if you change the defaults, an old key throws an exception:
+
+  ======================================== ===============================
+  t3api 5.x                                t3api 6.0
+  ======================================== ===============================
+  ``pagination_enabled``                   ``enabled``
+  ``pagination_client_enabled``            ``clientEnabled``
+  ``pagination_items_per_page``            ``itemsPerPage``
+  ``maximum_items_per_page``               ``maximumItemsPerPage``
+  ``pagination_client_items_per_page``     ``clientItemsPerPage``
+  ``enabled_parameter_name``               ``enabledParameterName``
+  ``items_per_page_parameter_name``        ``itemsPerPageParameterName``
+  ``page_parameter_name``                  ``pageParameterName``
+  ======================================== ===============================
 
 .. admonition:: Real examples. Run "ddev restart && ddev ci 14" and try those links below.
 

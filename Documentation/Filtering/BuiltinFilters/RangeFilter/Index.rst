@@ -24,17 +24,17 @@ Syntax: ``?property[<lt|gt|lte|gte|between>]=value``
 
 .. code-block:: php
 
-   use SourceBroker\T3api\Attribute as T3api;
+   use SourceBroker\T3api\Attribute\ApiFilter;
+   use SourceBroker\T3api\Attribute\ApiResource;
+   use SourceBroker\T3api\Attribute\Operation\GetCollection;
    use SourceBroker\T3api\Filter\RangeFilter;
 
-   #[T3api\ApiResource(
-       collectionOperations: [
-           'get' => [
-               'path' => '/news/news',
-           ],
+   #[ApiResource(
+       operations: [
+           new GetCollection(path: '/news/news'),
        ],
    )]
-   #[T3api\ApiFilter(
+   #[ApiFilter(
        RangeFilter::class,
        properties: [
            'datetime' => 'datetime',

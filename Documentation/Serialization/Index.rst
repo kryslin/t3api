@@ -14,25 +14,23 @@ Both sources are merged, so you can mix them freely.
 
 .. code-block:: php
 
-   use SourceBroker\T3api\Attribute as T3api;
+   use SourceBroker\T3api\Attribute\ApiResource;
+   use SourceBroker\T3api\Attribute\Operation\GetCollection;
+   use SourceBroker\T3api\Attribute\Serializer\Groups;
+   use SourceBroker\T3api\Attribute\Serializer\VirtualProperty;
 
-   #[T3api\ApiResource(
-       collectionOperations: [
-           'get' => [
-               'path' => '/items',
-               'normalizationContext' => [
-                   'groups' => ['api_get_collection_item'],
-               ],
-           ],
+   #[ApiResource(
+       operations: [
+           new GetCollection(path: '/items', normalizationContext: ['groups' => ['api_get_collection_item']]),
        ],
    )]
    class Item extends \TYPO3\CMS\Extbase\DomainObject\AbstractEntity
    {
-       #[T3api\Serializer\Groups(['api_get_collection_item'])]
+       #[Groups(['api_get_collection_item'])]
        protected string $title = '';
 
-       #[T3api\Serializer\VirtualProperty('titleLength')]
-       #[T3api\Serializer\Groups(['api_get_collection_item'])]
+       #[VirtualProperty('titleLength')]
+       #[Groups(['api_get_collection_item'])]
        public function getTitleLength(): int
        {
            return mb_strlen($this->title);

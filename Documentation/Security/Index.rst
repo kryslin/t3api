@@ -11,61 +11,51 @@ Access to operations and filters is controlled with `Symfony expression language
 Operation security
 ===================
 
-Every operation accepts two attributes:
+Operations accept two security expressions:
 
 - ``security`` - checked **before** the operation is processed. For item operations (``GET``, ``PATCH``, ``PUT``, ``DELETE``) it is checked after the record is loaded from the database, so the record is available as ``object``.
-- ``security_post_denormalize`` - checked **after** request payload is deserialized into the object (only for operations which read the payload: collection ``POST`` and item ``PATCH`` / ``PUT``). ``object`` contains the entity with data from the request already applied, so it is possible to validate *what* the user is trying to save.
+- ``securityPostDenormalize`` - checked **after** request payload is deserialized into the object (only for operations which read the payload: collection ``POST`` and item ``PATCH`` / ``PUT``). ``object`` contains the entity with data from the request already applied, so it is possible to validate *what* the user is trying to save.
 
 .. code-block:: php
 
-   use SourceBroker\T3api\Attribute as T3api;
+   use SourceBroker\T3api\Attribute\ApiResource;
+   use SourceBroker\T3api\Attribute\Operation\Delete;
+   use SourceBroker\T3api\Attribute\Operation\Get;
+   use SourceBroker\T3api\Attribute\Operation\GetCollection;
+   use SourceBroker\T3api\Attribute\Operation\Patch;
+   use SourceBroker\T3api\Attribute\Operation\Post;
 
-   #[T3api\ApiResource(
-       collectionOperations: [
-           'get' => [
-               'path' => '/votes',
-           ],
-           'post' => [
-               'method' => 'POST',
-               'path' => '/votes',
-               'security' => 'frontend.user.isLoggedIn',
-           ],
-       ],
-       itemOperations: [
-           'get' => [
-               'path' => '/votes/{id}',
-           ],
-           'patch' => [
-               'method' => 'PATCH',
-               'path' => '/votes/{id}',
-               'security' => 'frontend.user.isLoggedIn && object.getUser().getUid() == frontend.user.userId',
-               'security_post_denormalize' => 'object.getUser().getUid() == frontend.user.userId',
-           ],
-           'delete' => [
-               'method' => 'DELETE',
-               'path' => '/votes/{id}',
-               'security' => 'backend.user.isAdmin',
-           ],
+   #[ApiResource(
+       operations: [
+           new GetCollection(path: '/votes'),
+           new Post(path: '/votes', security: 'frontend.user.isLoggedIn'),
+           new Get(path: '/votes/{id}'),
+           new Patch(
+               path: '/votes/{id}',
+               security: 'frontend.user.isLoggedIn && object.getUser().getUid() == frontend.user.userId',
+               securityPostDenormalize: 'object.getUser().getUid() == frontend.user.userId',
+           ),
+           new Delete(path: '/votes/{id}', security: 'backend.user.isAdmin'),
        ],
    )]
    class Vote extends \TYPO3\CMS\Extbase\DomainObject\AbstractEntity
    {
    }
 
-In the example above, the ``PATCH`` operation is protected twice: ``security`` makes sure the user edits their own vote and ``security_post_denormalize`` makes sure the user did not change the owner of the vote in the request payload.
+In the example above, the ``PATCH`` operation is protected twice: ``security`` makes sure the user edits their own vote and ``securityPostDenormalize`` makes sure the user did not change the owner of the vote in the request payload.
 
 If an expression returns ``false``, the operation is not processed and the response has status ``403 Forbidden``. If ``security`` is not set (default), the operation is available for everyone.
 
 .. note::
 
-   ``object`` exists only in item operations and in ``security_post_denormalize``. Collection operations (``GET`` and ``POST`` on a collection) do not have it in ``security`` - for collection ``GET`` use filters or your own repository constraints to limit records, for ``POST`` use ``security_post_denormalize``.
+   ``object`` exists only in item operations and in ``securityPostDenormalize``. Collection operations (``GET`` and ``POST`` on a collection) do not have it in ``security`` - for collection ``GET`` use filters or your own repository constraints to limit records, for ``POST`` use ``securityPostDenormalize``.
 
 .. _security_storage-pid:
 
 Storage pages
 ==============
 
-``storagePid`` in ``persistence`` attributes limits records of collection ``GET`` operations and is the page where new records are stored. It does **not** limit item operations: ``GET``, ``PATCH``, ``PUT`` and ``DELETE`` on ``/{id}`` load the record by its UID from any page, the same as ``findByUid()`` in Extbase. Hidden records, start and end time and frontend user groups are still respected.
+``storagePid`` of ``persistence`` settings limits records of collection ``GET`` operations and is the page where new records are stored. It does **not** limit item operations: ``GET``, ``PATCH``, ``PUT`` and ``DELETE`` on ``/{id}`` load the record by its UID from any page, the same as ``findByUid()`` in Extbase. Hidden records, start and end time and frontend user groups are still respected.
 
 When records must be available only on the storage pages of the resource (e.g. one resource per site or client), check the page of the record in ``security`` of every item operation. ``security`` gets the record as stored in the database, also for ``PATCH`` and ``PUT``.
 
@@ -73,42 +63,32 @@ Do not allow to write ``pid``: when an operation sets ``denormalizationContext``
 
 .. code-block:: php
 
-   #[T3api\ApiResource(
-       attributes: [
-           'persistence' => ['storagePid' => '3'],
+   #[ApiResource(
+       operations: [
+           new GetCollection(path: '/products'),
+           new Post(path: '/products', denormalizationContext: ['groups' => ['api_write_product']]),
+           new Get(
+               path: '/products/{id}',
+               security: 'object.getPid() in t3apiOperation.getPersistenceSettings().getStoragePids()',
+           ),
+           new Patch(
+               path: '/products/{id}',
+               security: 'object.getPid() in t3apiOperation.getPersistenceSettings().getStoragePids()',
+               denormalizationContext: ['groups' => ['api_write_product']],
+           ),
+           new Delete(
+               path: '/products/{id}',
+               security: 'object.getPid() in t3apiOperation.getPersistenceSettings().getStoragePids()',
+           ),
        ],
-       collectionOperations: [
-           'get' => ['path' => '/products'],
-           'post' => [
-               'method' => 'POST',
-               'path' => '/products',
-               'denormalizationContext' => ['groups' => ['api_write_product']],
-           ],
-       ],
-       itemOperations: [
-           'get' => [
-               'path' => '/products/{id}',
-               'security' => 'object.getPid() in t3apiOperation.getPersistenceSettings().getStoragePids()',
-           ],
-           'patch' => [
-               'method' => 'PATCH',
-               'path' => '/products/{id}',
-               'security' => 'object.getPid() in t3apiOperation.getPersistenceSettings().getStoragePids()',
-               'denormalizationContext' => ['groups' => ['api_write_product']],
-           ],
-           'delete' => [
-               'method' => 'DELETE',
-               'path' => '/products/{id}',
-               'security' => 'object.getPid() in t3apiOperation.getPersistenceSettings().getStoragePids()',
-           ],
-       ],
+       persistence: new Persistence(storagePid: '3'),
    )]
 
 ``t3apiOperation.getPersistenceSettings().getStoragePids()`` contains the pages from ``storagePid`` only, without subpages of ``recursive`` - list the pages in the expression when you use ``recursive``.
 
 .. important::
 
-   ``security_post_denormalize`` alone does not limit item operations to the storage pages, as it checks the record with the data from the request. If ``pid`` is writable, check it there in addition to ``security`` and allow ``null``: ``pid`` of a new record (``POST``) and of a replaced record (``PUT``) is ``null`` until the record is stored, unless the request sends it, e.g. ``object.getPid() === null or object.getPid() in [3]``.
+   ``securityPostDenormalize`` alone does not limit item operations to the storage pages, as it checks the record with the data from the request. If ``pid`` is writable, check it there in addition to ``security`` and allow ``null``: ``pid`` of a new record (``POST``) and of a replaced record (``PUT``) is ``null`` until the record is stored, unless the request sends it, e.g. ``object.getPid() === null or object.getPid() in [3]``.
 
 Filter security
 ================
@@ -117,10 +97,10 @@ Built-in and custom filters can be enabled conditionally. Instead of a strategy 
 
 .. code-block:: php
 
-   use SourceBroker\T3api\Attribute as T3api;
+   use SourceBroker\T3api\Attribute\ApiFilter;
    use SourceBroker\T3api\Filter\SearchFilter;
 
-   #[T3api\ApiFilter(
+   #[ApiFilter(
        SearchFilter::class,
        properties: [
            'lastName' => 'partial',

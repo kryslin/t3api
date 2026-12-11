@@ -20,22 +20,22 @@ Some handlers are used automatically (based on the class of the value), others a
        deserialization also ``File`` and its subclasses)
      - object with ``url``, ``uid`` and ``file`` data
    * - ``ImageHandler``
-     - ``#[T3api\Serializer\Type\Image]``, type ``Image<...>``
+     - ``#[Image]``, type ``Image<...>``
      - absolute URL of processed image
    * - ``RecordUriHandler``
-     - ``#[T3api\Serializer\Type\RecordUri('identifier')]``, type ``RecordUri<...>``
+     - ``#[RecordUri('identifier')]``, type ``RecordUri<...>``
      - absolute URL of record (e.g. news detail page)
    * - ``TypolinkHandler``
-     - ``#[T3api\Serializer\Type\Typolink]``, type ``Typolink``
+     - ``#[Typolink]``, type ``Typolink``
      - absolute URL built from typolink value
    * - ``RteHandler``
-     - ``#[T3api\Serializer\Type\Rte]``, type ``Rte``
+     - ``#[Rte]``, type ``Rte``
      - HTML processed by ``lib.parseFunc_RTE``
    * - ``PasswordHashHandler``
-     - ``#[T3api\Serializer\Type\PasswordHash]``, type ``PasswordHash``
+     - ``#[PasswordHash]``, type ``PasswordHash``
      - on deserialization: hashed password; on serialization: ``null`` (stored hash with ``serialize=true``)
    * - ``CurrentFeUserHandler``
-     - ``#[T3api\Serializer\Type\CurrentFeUser(User::class)]``
+     - ``#[CurrentFeUser(User::class)]``
      - see :ref:`use-cases_current-user-assignment`
 
 .. _serialization_handlers_file-reference:
@@ -87,12 +87,13 @@ Parameters (all optional; values are the same as in ``f:image`` ViewHelper, so `
 
 .. code-block:: php
 
-   use SourceBroker\T3api\Attribute as T3api;
+   use SourceBroker\T3api\Attribute\Serializer\Type\Image;
+   use SourceBroker\T3api\Attribute\Serializer\VirtualProperty;
 
    class News extends \GeorgRinger\News\Domain\Model\News
    {
-       #[T3api\Serializer\VirtualProperty('imageThumbnail')]
-       #[T3api\Serializer\Type\Image(width: '380', height: '250c')]
+       #[VirtualProperty('imageThumbnail')]
+       #[Image(width: '380', height: '250c')]
        public function getImageThumbnail(): ?FileReference
        {
            return $this->getFalMedia()->count() ? $this->getFalMedia()->toArray()[0] : null;
@@ -133,8 +134,8 @@ Returns absolute URL to the record, built with TYPO3 record link handler (``t3:/
 
 .. code-block:: php
 
-   #[T3api\Serializer\VirtualProperty('singleUri')]
-   #[T3api\Serializer\Type\RecordUri('tx_news')]
+   #[VirtualProperty('singleUri')]
+   #[RecordUri('tx_news')]
    public function getSingleUri(): string
    {
        return '';
@@ -164,7 +165,7 @@ Converts value of a typolink field (e.g. ``t3://page?uid=5``, ``https://example.
 
 .. code-block:: php
 
-   #[T3api\Serializer\Type\Typolink]
+   #[Typolink]
    protected string $link = '';
 
 .. code-block:: yaml
@@ -183,7 +184,7 @@ Processes the value with ``lib.parseFunc_RTE`` (as ``f:format.html`` does), so `
 
 .. code-block:: php
 
-   #[T3api\Serializer\Type\Rte]
+   #[Rte]
    protected string $bodytext = '';
 
 .. _serialization_handlers_password-hash:
@@ -195,14 +196,14 @@ Used in deserialization only - plain password sent in the payload is hashed with
 
 .. code-block:: php
 
-   #[T3api\Serializer\Type\PasswordHash]
+   #[PasswordHash]
    protected $password = '';
 
 On serialization ``null`` is returned, so the stored password hash is not included in API responses. If you need to read the hash (e.g. to migrate users to another system), enable it explicitly with ``serialize=true``:
 
 .. code-block:: php
 
-   #[T3api\Serializer\Type\PasswordHash(serialize: true)]
+   #[PasswordHash(serialize: true)]
    protected $password = '';
 
 or in :ref:`YAML metadata <serialization_yaml-metadata>`:

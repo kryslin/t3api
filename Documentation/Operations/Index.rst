@@ -12,10 +12,9 @@ As you can guess, collection operation returns multiple items of resource and it
 Configuring operations
 ========================
 
-To configure operation for resource you need to pass ``collectionOperations`` or ``itemOperations`` parameters into
-``ApiResource`` attribute as on example below. Don't bother about the key of the operation for now. In our example
-we use ``get``, but you could use there any other string. The important part is the ``path``. This is the URL path
-for the endpoint, prefixed by the ``basePath`` from route enhancer (see more on :ref:`route-enhancer`).
+Operations of a resource are objects passed in ``operations`` of the ``ApiResource`` attribute. The important part is
+the ``path``. This is the URL path for the endpoint, prefixed by the ``basePath`` from route enhancer (see more on
+:ref:`route-enhancer`).
 
 Path of the item operation needs to contain ``{id}`` parameter. This parameter is replaced by ``uid`` of the entity
 when fetching single item.
@@ -23,17 +22,13 @@ when fetching single item.
 .. code-block:: php
 
     use SourceBroker\T3api\Attribute\ApiResource;
+    use SourceBroker\T3api\Attribute\Operation\Get;
+    use SourceBroker\T3api\Attribute\Operation\GetCollection;
 
     #[ApiResource(
-        collectionOperations: [
-            'get' => [
-                'path' => '/items',
-            ],
-        ],
-        itemOperations: [
-            'get' => [
-                'path' => '/items/{id}',
-            ],
+        operations: [
+            new GetCollection(path: '/items'),
+            new Get(path: '/items/{id}'),
         ],
     )]
     class Item extends \TYPO3\CMS\Extbase\DomainObject\AbstractEntity
@@ -47,53 +42,72 @@ when fetching single item.
     - The path of the first collection operation is used in the :ref:`main endpoint <operations_main-endpoint>`.
     - The path of the first item operation is used to define resource IRI (``@id`` property).
 
+Every operation has a name, by default the HTTP method in lowercase (``get``, ``post``...). Set ``name`` to tell apart
+operations with the same method, e.g. ``new Get(path: '/users/current', name: 'get_current')``. The name is returned
+by ``getKey()`` of the operation, e.g. in a custom :ref:`operation handler <operations_customizing-operation-handler>`.
+
+.. _operations_supported-methods:
+
 Supported operation methods
 =============================
 
-T3api supports all REST methods. Method of the operation is set with ``method`` attribute (default ``GET``):
+Class of the operation (namespace ``SourceBroker\T3api\Attribute\Operation``) sets the HTTP method and the operation
+type:
 
 .. code-block:: php
 
     #[ApiResource(
-        collectionOperations: [
-            'get' => [
-                'path' => '/items',
-            ],
-            'post' => [
-                'method' => 'POST',
-                'path' => '/items',
-            ],
-        ],
-        itemOperations: [
-            'get' => [
-                'path' => '/items/{id}',
-            ],
-            'patch' => [
-                'method' => 'PATCH',
-                'path' => '/items/{id}',
-            ],
-            'delete' => [
-                'method' => 'DELETE',
-                'path' => '/items/{id}',
-            ],
+        operations: [
+            new GetCollection(path: '/items'),
+            new Post(path: '/items'),
+            new Get(path: '/items/{id}'),
+            new Patch(path: '/items/{id}'),
+            new Delete(path: '/items/{id}'),
         ],
     )]
 
-+--------------+-----------------+-------------------+--------------------------------------+
-| HTTP Method  | Operation type  | Example URL       | Purpose                              |
-+==============+=================+===================+======================================+
-| **GET**      | Collection      | /resource         | Reading collection of the items      |
-+--------------+-----------------+-------------------+--------------------------------------+
-| **GET**      | Item            | /resource/{id}    | Reading single item                  |
-+--------------+-----------------+-------------------+--------------------------------------+
-| **POST**     | Collection      | /resource         | Creating new item                    |
-+--------------+-----------------+-------------------+--------------------------------------+
-| **PATCH**    | Item            | /resource/{id}    | Updating the item                    |
-+--------------+-----------------+-------------------+--------------------------------------+
-| **PUT**      | Item            | /resource/{id}    | Replacing the item                   |
-+--------------+-----------------+-------------------+--------------------------------------+
-| **DELETE**   | Item            | /resource/{id}    | Deleting the item                    |
-+--------------+-----------------+-------------------+--------------------------------------+
++-------------------+--------------+-----------------+-------------------+--------------------------------------+
+| Class             | HTTP Method  | Operation type  | Example URL       | Purpose                              |
++===================+==============+=================+===================+======================================+
+| ``GetCollection`` | **GET**      | Collection      | /resource         | Reading collection of the items      |
++-------------------+--------------+-----------------+-------------------+--------------------------------------+
+| ``Get``           | **GET**      | Item            | /resource/{id}    | Reading single item                  |
++-------------------+--------------+-----------------+-------------------+--------------------------------------+
+| ``Post``          | **POST**     | Collection      | /resource         | Creating new item                    |
++-------------------+--------------+-----------------+-------------------+--------------------------------------+
+| ``Patch``         | **PATCH**    | Item            | /resource/{id}    | Updating the item                    |
++-------------------+--------------+-----------------+-------------------+--------------------------------------+
+| ``Put``           | **PUT**      | Item            | /resource/{id}    | Replacing the item                   |
++-------------------+--------------+-----------------+-------------------+--------------------------------------+
+| ``Delete``        | **DELETE**   | Item            | /resource/{id}    | Deleting the item                    |
++-------------------+--------------+-----------------+-------------------+--------------------------------------+
+
+Constructors of the operations accept only arguments which apply to their HTTP method:
+
++------------------------------------------------+---------------------------------------------------------------+
+| Argument                                       | Operations                                                    |
++================================================+===============================================================+
+| ``path``, ``name``, ``security``,              | all                                                           |
+| ``defaults``, ``requirements``,                |                                                               |
+| ``persistence``                                |                                                               |
++------------------------------------------------+---------------------------------------------------------------+
+| ``normalizationContext``                       | all except ``Delete``                                         |
++------------------------------------------------+---------------------------------------------------------------+
+| ``securityPostDenormalize``,                   | ``Post``, ``Put``, ``Patch``                                  |
+| ``denormalizationContext``                     |                                                               |
++------------------------------------------------+---------------------------------------------------------------+
+| ``cache``                                      | ``GetCollection``, ``Get``                                    |
++------------------------------------------------+---------------------------------------------------------------+
+| ``pagination``                                 | ``GetCollection``                                             |
++------------------------------------------------+---------------------------------------------------------------+
+| ``cacheInvalidation``                          | ``Post``, ``Put``, ``Patch``, ``Delete``                      |
++------------------------------------------------+---------------------------------------------------------------+
+| ``upload``                                     | ``Post``                                                      |
++------------------------------------------------+---------------------------------------------------------------+
+
+An unknown or not accepted argument is reported by PHP (``Unknown named parameter``) with the class where the
+attribute is used. Settings of the operation (``pagination``, ``cache``, ``cacheInvalidation``, ``persistence``,
+``upload``) override values of the same settings of the resource, values which are not set are inherited.
 
 .. important::
     Notice that ``POST`` operation is a type of collection operations

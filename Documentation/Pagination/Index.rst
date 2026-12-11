@@ -40,28 +40,28 @@ Available settings
    * - Setting
      - Default
      - Description
-   * - ``pagination_enabled``
+   * - ``enabled``
      - ``true``
      - Enables pagination on the server side. See :ref:`pagination_server-side`.
-   * - ``pagination_items_per_page``
+   * - ``itemsPerPage``
      - ``30``
      - Number of items returned on a single page.
-   * - ``maximum_items_per_page``
+   * - ``maximumItemsPerPage``
      - ``9999999``
      - Upper limit of items on a single page. Applies also to the number requested by the client.
-   * - ``page_parameter_name``
+   * - ``pageParameterName``
      - ``page``
      - Name of the query param holding the number of the requested page.
-   * - ``pagination_client_enabled``
+   * - ``clientEnabled``
      - ``false``
      - Allows client to enable / disable pagination with query param. See :ref:`pagination_client-side`.
-   * - ``enabled_parameter_name``
+   * - ``enabledParameterName``
      - ``pagination``
      - Name of the query param used by the client to enable / disable pagination.
-   * - ``pagination_client_items_per_page``
+   * - ``clientItemsPerPage``
      - ``false``
      - Allows client to change number of items per page with query param.
-   * - ``items_per_page_parameter_name``
+   * - ``itemsPerPageParameterName``
      - ``itemsPerPage``
      - Name of the query param used by the client to change number of items per page.
 
@@ -75,32 +75,34 @@ Default values are kept in ``$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['pa
    $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['pagination'] = array_merge(
        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['pagination'],
        [
-           'pagination_items_per_page' => 10,
-           'maximum_items_per_page' => 100,
+           'itemsPerPage' => 10,
+           'maximumItemsPerPage' => 100,
        ]
    );
+
+Keys are the argument names of ``Pagination``, an unknown key throws an exception.
 
 Resource specific configuration
 ================================
 
-Each of the settings can be overridden for a single resource in ``attributes`` of ``ApiResource`` attribute. Example below is the configuration used by news resource in testing instance:
+Each of the settings can be overridden for a single resource with ``pagination`` argument of ``ApiResource`` attribute (object of ``SourceBroker\T3api\Attribute\Settings\Pagination``) or for a single ``GetCollection`` operation with its ``pagination`` argument. Settings which are not set are inherited from the resource and from the global configuration. Example below is the configuration used by news resource in testing instance:
 
 .. code-block:: php
 
-   use SourceBroker\T3api\Attribute as T3api;
+   use SourceBroker\T3api\Attribute\ApiResource;
+   use SourceBroker\T3api\Attribute\Operation\GetCollection;
+   use SourceBroker\T3api\Attribute\Settings\Pagination;
 
-   #[T3api\ApiResource(
-       collectionOperations: [
-           'get' => [
-               'path' => '/news/news',
-           ],
+   #[ApiResource(
+       operations: [
+           new GetCollection(path: '/news/news'),
        ],
-       attributes: [
-           'pagination_client_enabled' => true,
-           'pagination_items_per_page' => 20,
-           'maximum_items_per_page' => 100,
-           'pagination_client_items_per_page' => true,
-       ],
+       pagination: new Pagination(
+           clientEnabled: true,
+           itemsPerPage: 20,
+           maximumItemsPerPage: 100,
+           clientItemsPerPage: true,
+       ),
    )]
    class News extends \GeorgRinger\News\Domain\Model\News
    {

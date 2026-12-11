@@ -34,7 +34,7 @@ Configuration options follow [API Platform](https://api-platform.com), responses
 
 **Access and HTTP**
 
-- Access control of operations and filters with expressions (`security`, `security_post_denormalize`).
+- Access control of operations and filters with expressions (`security`, `securityPostDenormalize`).
 - CORS configuration.
 - Opt-in response cache with automatic tag-based invalidation.
 
@@ -60,13 +60,13 @@ Make an API resource from an Extbase model:
 
 ```php
 use SourceBroker\T3api\Attribute\ApiResource;
+use SourceBroker\T3api\Attribute\Operation\Get;
+use SourceBroker\T3api\Attribute\Operation\GetCollection;
 
 #[ApiResource(
-    collectionOperations: [
-        'get' => ['path' => '/items'],
-    ],
-    itemOperations: [
-        'get' => ['path' => '/items/{id}'],
+    operations: [
+        new GetCollection(path: '/items'),
+        new Get(path: '/items/{id}'),
     ],
 )]
 class Item extends \TYPO3\CMS\Extbase\DomainObject\AbstractEntity

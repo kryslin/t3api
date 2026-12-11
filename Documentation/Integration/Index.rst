@@ -13,7 +13,7 @@ Extbase have to be of the configured class, e.g. models extended by record type 
 
 Another way is to extend the model in your extension:
 
-#. Create a model in your extension which extends the model of the other extension and add ``#[T3api\ApiResource]`` attribute to it.
+#. Create a model in your extension which extends the model of the other extension and add ``#[ApiResource]`` attribute to it.
 #. Map your model to the table of the original model with Extbase persistence configuration (``Configuration/Extbase/Persistence/Classes.php``). If your class should also be returned by the original repositories and relations, register it as ``subclasses`` / ``recordType`` as described in TYPO3 documentation.
 #. Configure serialization of properties of the original class with :ref:`YAML metadata <serialization_yaml-metadata>` - attributes can not be added to classes you do not own.
 
@@ -93,4 +93,4 @@ Arguments:
    Output of the ViewHelper is HTML-escaped by Fluid, so wrap it in ``<f:format.raw>`` when it is placed inside ``<script>``.
    ``itemsPerPage`` and ``page`` arguments use global names of the params (``itemsPerPage`` and ``page``). If you changed
    the names for a resource, pass them in ``params`` instead. ``itemsPerPage`` is respected only if
-   ``pagination_client_items_per_page`` is enabled (see :ref:`pagination`).
+   ``clientItemsPerPage`` is enabled (see :ref:`pagination`).

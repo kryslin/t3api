@@ -15,13 +15,12 @@ Firstly let's register an endpoint as we do for any *CRUD* operation.
 
    namespace Vendor\Users\Domain\Model;
 
-   use SourceBroker\T3api\Attribute as T3api;
+   use SourceBroker\T3api\Attribute\ApiResource;
+   use SourceBroker\T3api\Attribute\Operation\Get;
 
-   #[T3api\ApiResource(
-       itemOperations: [
-           'get_current' => [
-               'path' => '/users/current',
-           ],
+   #[ApiResource(
+       operations: [
+           new Get(path: '/users/current', name: 'get_current'),
        ],
    )]
    class User extends \TYPO3\CMS\Extbase\Domain\Model\FrontendUser

@@ -14,35 +14,32 @@ what runs, and does not run, on a cache hit.
 Enabling
 ========
 
-Caching is opt-in per resource model via the ``cache`` key of the
-``ApiResource`` attribute ``attributes`` argument (array) - the same array used for pagination,
-persistence and upload settings:
+Caching is opt-in per resource model via the ``cache`` argument of the
+``ApiResource`` attribute, an object of ``SourceBroker\T3api\Attribute\Settings\ResponseCache``:
 
 .. code-block:: php
 
     use SourceBroker\T3api\Attribute\ApiResource;
+    use SourceBroker\T3api\Attribute\Settings\ResponseCache;
 
     #[ApiResource(
-        attributes: [
-            'cache' => [
-                'lifetime' => 3600,
-                'readCondition' => "request.query.get('refresh') == null",
-                'identifierExpressions' => [
-                    "context.getPropertyFromAspect('frontend.user', 'groupIds', '')",
-                ],
+        cache: new ResponseCache(
+            lifetime: 3600,
+            readCondition: "request.query.get('refresh') == null",
+            identifierExpressions: [
+                "context.getPropertyFromAspect('frontend.user', 'groupIds', '')",
             ],
-        ],
+        ),
     )]
     class Book extends \TYPO3\CMS\Extbase\DomainObject\AbstractEntity
     {
     }
 
 There is no separate caching attribute - all cache configuration lives
-inside this ``attributes: ['cache' => [...]]`` block, at resource level and,
-as described next, per operation. Write-triggered cache invalidation is
-configured separately, via the sibling
-``attributes: ['cacheInvalidation' => [...]]`` block, see
-:ref:`response-cache-invalidation`.
+in this ``ResponseCache`` object, at resource level and, as described next,
+per operation. Write-triggered cache invalidation is configured separately,
+via the sibling ``cacheInvalidation`` argument (``CacheInvalidation``
+object), see :ref:`response-cache-invalidation`.
 
 .. warning::
    If your resource output depends on the current user (or any other
@@ -56,7 +53,7 @@ configured separately, via the sibling
 Configuration reference
 ========================
 
-The ``cache`` block accepts the following keys:
+``ResponseCache`` accepts the following arguments:
 
 - ``enabled`` - whether caching is active, see the presence rule below
   (default: ``false``).
@@ -77,15 +74,13 @@ The ``cache`` block accepts the following keys:
   key" below.
 
 Write-triggered invalidation - flushing tags once a write operation
-completes - is *not* a ``cache`` key: it is a separate, sibling
-``attributes`` block, ``cacheInvalidation``, see
-:ref:`response-cache-invalidation` below. A ``GET`` operation may only
-declare ``cache``, and a non-``GET`` operation may only declare
-``cacheInvalidation`` - declaring the wrong one explicitly on a specific
-operation is rejected as soon as routes are built for the resource, see
-:ref:`response-cache-invalidation-fail-fast`.
+completes - is *not* an argument of ``ResponseCache``: it is the separate,
+sibling ``cacheInvalidation`` argument, see
+:ref:`response-cache-invalidation` below. A ``GET`` operation accepts only
+``cache``, and a non-``GET`` operation accepts only ``cacheInvalidation``,
+see :ref:`response-cache-invalidation-fail-fast`.
 
-The ``identifierExpressions`` key varies the cache entry identifier by
+The ``identifierExpressions`` argument varies the cache entry identifier by
 something the request path and declared pagination/filter parameters do not
 otherwise capture - a request header, or a TYPO3 Context aspect via the
 ``context`` variable (see :ref:`response-cache-conditions`):
@@ -93,14 +88,12 @@ otherwise capture - a request header, or a TYPO3 Context aspect via the
 .. code-block:: php
 
     #[ApiResource(
-        attributes: [
-            'cache' => [
-                'identifierExpressions' => [
-                    "request.headers.get('X-App-Version')",
-                    "context.getPropertyFromAspect('frontend.user', 'groupIds', '')",
-                ],
+        cache: new ResponseCache(
+            identifierExpressions: [
+                "request.headers.get('X-App-Version')",
+                "context.getPropertyFromAspect('frontend.user', 'groupIds', '')",
             ],
-        ],
+        ),
     )]
 
 Two requests differing in any one of the declared expressions' results
@@ -124,11 +117,7 @@ frontend user:
 .. code-block:: php
 
     #[ApiResource(
-        attributes: [
-            'cache' => [
-                'identifierExpressions' => ['frontend.user.userGroupIds'],
-            ],
-        ],
+        cache: new ResponseCache(identifierExpressions: ['frontend.user.userGroupIds']),
     )]
 
 Each combination of frontend user groups gets separate cache entries;
@@ -137,75 +126,54 @@ depends on user groups - every additional combination of groups multiplies
 the number of stored entries.
 
 .. note::
-   A non-empty ``cache`` block enables caching automatically - there is no
-   need to add ``'enabled' => true`` yourself. An empty (or absent) ``cache``
-   block leaves caching disabled. An explicit ``'enabled'`` key always wins
-   over this rule, in either direction, so ``'cache' => ['enabled' => false]``
-   still disables caching even when other keys are also given. This applies
-   both at resource level and, as described next, per operation.
+   A declared ``ResponseCache`` enables caching automatically, also without
+   arguments (``new ResponseCache()``) - there is no need to add
+   ``enabled: true`` yourself. Without ``cache`` caching stays disabled. An
+   explicit ``enabled`` argument always wins over this rule, in either
+   direction, so ``new ResponseCache(enabled: false, ...)`` still disables
+   caching even when other arguments are also given. This applies both at
+   resource level and, as described next, per operation.
 
 Per-operation override
 =======================
 
-The resource-level ``cache`` block is the base setting. Every operation
-(item and collection) inherits it, but can override individual keys via its
-own ``'attributes' => ['cache' => [...]]`` - only the given keys are overridden, the
-rest cascade down from the resource. This allows disabling caching (or
+The resource-level ``cache`` is the base setting. Every ``GET`` operation
+(item and collection) inherits it, but can override individual arguments via
+its own ``cache`` - only the given arguments are overridden, the rest cascade
+down from the resource. This allows disabling caching (or
 changing its behaviour) for a single operation while leaving the others
 cached:
 
 .. code-block:: php
 
     #[ApiResource(
-        attributes: [
-            'cache' => ['lifetime' => 3600],
+        operations: [
+            new GetCollection(path: '/books'),
+            new Get(path: '/books/{id}', cache: new ResponseCache(enabled: false)),
         ],
-        collectionOperations: [
-            'get' => [
-                'method' => 'GET',
-                'path' => '/books',
-            ],
-        ],
-        itemOperations: [
-            'get' => [
-                'method' => 'GET',
-                'path' => '/books/{id}',
-                'attributes' => [
-                    'cache' => [
-                        'enabled' => false,
-                    ],
-                ],
-            ],
-        ],
+        cache: new ResponseCache(lifetime: 3600),
     )]
     class Book extends \TYPO3\CMS\Extbase\DomainObject\AbstractEntity
     {
     }
 
 Here the collection ``GET`` stays cached with the resource-level 3600s
-lifetime, while the item ``GET`` is never cached. The overridable keys are
-``enabled``, ``lifetime``, ``readCondition``, ``writeCondition``,
-``identifierExpressions``, ``tags``, ``tagExpressions`` and
-``memberTagExpressions`` - same names and semantics as the resource-level
-``cache`` block above. The sibling ``cacheInvalidation`` block cascades the
-same way, per its own keys (``tags`` and ``tagExpressions``), see
+lifetime, while the item ``GET`` is never cached. All arguments of
+``ResponseCache`` can be overridden, with the same semantics as at resource
+level. The sibling ``cacheInvalidation`` cascades the same way, per its own
+arguments (``tags`` and ``tagExpressions``), see
 :ref:`response-cache-invalidation` below.
 
 The presence rule from the note above also applies per operation, and works
 the other way round too: an operation can enable caching on its own even
-when the resource declares no ``cache`` block at all (so the resource-level
+when the resource declares no ``cache`` at all (so the resource-level
 default stays disabled):
 
 .. code-block:: php
 
     #[ApiResource(
-        itemOperations: [
-            'get' => [
-                'path' => '/books/{id}',
-                'attributes' => [
-                    'cache' => ['lifetime' => 60],
-                ],
-            ],
+        operations: [
+            new Get(path: '/books/{id}', cache: new ResponseCache(lifetime: 60)),
         ],
     )]
     class Book extends \TYPO3\CMS\Extbase\DomainObject\AbstractEntity
@@ -245,9 +213,7 @@ This enables a refresh mechanism:
 .. code-block:: php
 
     #[ApiResource(
-        attributes: [
-            'cache' => ['readCondition' => "request.query.get('refresh') == null"],
-        ],
+        cache: new ResponseCache(readCondition: "request.query.get('refresh') == null"),
     )]
 
 A request carrying ``?refresh=1`` skips the cache lookup, produces a fresh
@@ -309,12 +275,10 @@ cached response:
 .. code-block:: php
 
     #[ApiResource(
-        attributes: [
-            'cache' => [
-                'readCondition' => '!frontend.user.isLoggedIn',
-                'writeCondition' => '!frontend.user.isLoggedIn',
-            ],
-        ],
+        cache: new ResponseCache(
+            readCondition: '!frontend.user.isLoggedIn',
+            writeCondition: '!frontend.user.isLoggedIn',
+        ),
     )]
 
 ``frontend.user`` is the built-in variable with current frontend user
@@ -334,9 +298,7 @@ already-fresh cache hit instead of triggering the rebuild themselves:
 .. code-block:: php
 
     #[ApiResource(
-        attributes: [
-            'cache' => ['readCondition' => "request.query.get('refresh') == null"],
-        ],
+        cache: new ResponseCache(readCondition: "request.query.get('refresh') == null"),
     )]
 
 **Debug bypass** - a request investigated with ``?debug=1`` should reflect
@@ -346,12 +308,10 @@ debug-flavoured response for later, real requests:
 .. code-block:: php
 
     #[ApiResource(
-        attributes: [
-            'cache' => [
-                'readCondition' => "request.query.get('debug') == null",
-                'writeCondition' => "request.query.get('debug') == null",
-            ],
-        ],
+        cache: new ResponseCache(
+            readCondition: "request.query.get('debug') == null",
+            writeCondition: "request.query.get('debug') == null",
+        ),
     )]
 
 A request carrying ``?debug=1`` neither reads from, nor writes to, the
@@ -378,7 +338,7 @@ operations, or disabling caching for it, if this cost is unacceptable. If
 the entity cannot be found, the request falls through to the normal
 (uncached) handler path, which produces its usual not-found response.
 
-``security_post_denormalize`` is never evaluated on the cache path: it only
+``securityPostDenormalize`` is never evaluated on the cache path: it only
 applies to write operations (POST/PUT/PATCH), which the response cache does
 not handle in the first place (only ``GET`` requests are cacheable at all).
 
@@ -502,10 +462,10 @@ Declarative extra tags
 ========================
 
 The automatic invalidation above covers records read or written through
-DataHandler or Extbase persistence. The ``cache`` block's ``tags`` key
-covers a response whose staleness is driven by *another* table. It cascades
-per operation exactly like every other ``cache`` key (see "Per-operation
-override" above).
+DataHandler or Extbase persistence. The ``tags`` argument of
+``ResponseCache`` covers a response whose staleness is driven by *another*
+table. It cascades per operation exactly like every other argument (see
+"Per-operation override" above).
 
 ``tags`` - extra literal tags added to a *stored* entry, on top of the
 automatic content tags and the resource table seed. Plain strings only - a
@@ -520,11 +480,7 @@ too, at zero extra invalidation code:
 .. code-block:: php
 
     #[ApiResource(
-        attributes: [
-            'cache' => [
-                'tags' => ['pages', 'tt_content'],
-            ],
-        ],
+        cache: new ResponseCache(tags: ['pages', 'tt_content']),
     )]
     class StaticPage
     {
@@ -584,16 +540,14 @@ worked example):
 .. code-block:: php
 
     #[ApiResource(
-        itemOperations: [
-            'toggleFavorite' => [
-                'method' => 'POST',
-                'path' => '/recipes/{recipeId}/favorite',
-                'attributes' => [
-                    'cacheInvalidation' => [
-                        'tagExpressions' => ["'tx_myext_domain_model_recipe_' ~ route['recipeId']"],
-                    ],
-                ],
-            ],
+        operations: [
+            new Post(
+                path: '/recipes/{recipeId}/favorite',
+                name: 'toggleFavorite',
+                cacheInvalidation: new CacheInvalidation(
+                    tagExpressions: ["'tx_myext_domain_model_recipe_' ~ route['recipeId']"],
+                ),
+            ),
         ],
     )]
 
@@ -609,16 +563,12 @@ invalidates its own author's cache, never anyone else's:
 .. code-block:: php
 
     #[ApiResource(
-        attributes: [
-            'cache' => [
-                'tagExpressions' => [
-                    "frontend.user.isLoggedIn ? 'fe_user_' ~ frontend.user.userId : ''",
-                ],
-            ],
-            'cacheInvalidation' => [
-                'tagExpressions' => ["'fe_user_' ~ frontend.user.userId"],
-            ],
-        ],
+        cache: new ResponseCache(
+            tagExpressions: ["frontend.user.isLoggedIn ? 'fe_user_' ~ frontend.user.userId : ''"],
+        ),
+        cacheInvalidation: new CacheInvalidation(
+            tagExpressions: ["'fe_user_' ~ frontend.user.userId"],
+        ),
     )]
 
 ``frontend.user`` is the same built-in variable used in "Examples" above
@@ -632,7 +582,7 @@ a write (any non-``GET`` operation on the resource), the
 response the user has ever produced, and nothing belonging to anyone else.
 
 ``memberTagExpressions`` combines with ``tagExpressions`` on the same
-``cache`` block, each covering what the other cannot. Extending the example
+``ResponseCache``, each covering what the other cannot. Extending the example
 above, a ``Book`` collection also tags each stored entry with every embedded
 book's author - something ``tagExpressions``, evaluated once for the whole
 response, has no way to express for more than one book at a time:
@@ -640,12 +590,10 @@ response, has no way to express for more than one book at a time:
 .. code-block:: php
 
     #[ApiResource(
-        attributes: [
-            'cache' => [
-                'tagExpressions' => ["'fe_user_' ~ frontend.user.userId"],
-                'memberTagExpressions' => ["'author_' ~ object.getAuthor().getUid()"],
-            ],
-        ],
+        cache: new ResponseCache(
+            tagExpressions: ["'fe_user_' ~ frontend.user.userId"],
+            memberTagExpressions: ["'author_' ~ object.getAuthor().getUid()"],
+        ),
     )]
 
 ``tagExpressions`` still evaluates once per response, exactly as above -
@@ -698,21 +646,17 @@ the whole flush, but a tag that is supposed to fire on every write
 .. code-block:: php
 
     #[ApiResource(
-        itemOperations: [
-            'delete' => [
-                'attributes' => [
-                    'cacheInvalidation' => [
-                        'tagExpressions' => [
-                            "object != null ? 'tx_myext_domain_model_recipe_' ~ object.getUid() : ''",
-                        ],
-                    ],
-                ],
-            ],
+        operations: [
+            new Delete(
+                cacheInvalidation: new CacheInvalidation(
+                    tagExpressions: ["object != null ? 'tx_myext_domain_model_recipe_' ~ object.getUid() : ''"],
+                ),
+            ),
         ],
     )]
 
 A ``PUT``/``PATCH``/``POST`` on this same operation set (sharing the
-resource-level ``cacheInvalidation`` block, or declaring the same expression
+resource-level ``cacheInvalidation``, or declaring the same expression
 on their own) evaluates the ``object != null`` branch and flushes the tag as
 usual; the ``DELETE`` above evaluates the ``: ''`` branch - the documented
 "no tag from this expression" idiom - rather than erroring. For a tag that
@@ -767,25 +711,26 @@ Write-triggered invalidation
 
 A write that bypasses DataHandler/Extbase persistence entirely invalidates
 nothing automatically (see "Limitations" below). The ``cacheInvalidation``
-attributes block - a sibling of ``cache``, not one of its keys - covers this
+argument (``CacheInvalidation`` object) - a sibling of ``cache``, not one of
+its arguments - covers this
 case: it flushes declared tags once a non-``GET`` operation completes
 successfully.
 
 .. code-block:: php
 
     use SourceBroker\T3api\Attribute\ApiResource;
+    use SourceBroker\T3api\Attribute\Operation\Post;
+    use SourceBroker\T3api\Attribute\Settings\CacheInvalidation;
 
     #[ApiResource(
-        itemOperations: [
-            'toggleFavorite' => [
-                'method' => 'POST',
-                'path' => '/recipes/{recipeId}/favorite',
-                'attributes' => [
-                    'cacheInvalidation' => [
-                        'tagExpressions' => ["'tx_myext_domain_model_recipe_' ~ route['recipeId']"],
-                    ],
-                ],
-            ],
+        operations: [
+            new Post(
+                path: '/recipes/{recipeId}/favorite',
+                name: 'toggleFavorite',
+                cacheInvalidation: new CacheInvalidation(
+                    tagExpressions: ["'tx_myext_domain_model_recipe_' ~ route['recipeId']"],
+                ),
+            ),
         ],
     )]
     class Recipe extends \TYPO3\CMS\Extbase\DomainObject\AbstractEntity
@@ -798,7 +743,7 @@ bypassing DataHandler/Extbase persistence); once it returns successfully,
 ``route['recipeId']`` - the matched ``{recipeId}`` route parameter (see
 :ref:`response-cache-tag-expressions` above).
 
-``cacheInvalidation`` accepts two keys:
+``CacheInvalidation`` accepts two arguments:
 
 - ``tags`` - literal tags flushed after the operation completes successfully
   (default: none). Plain strings only, see :ref:`response-cache-declarative-tags`
@@ -809,17 +754,17 @@ bypassing DataHandler/Extbase persistence); once it returns successfully,
 
 Like ``cache``, ``cacheInvalidation`` cascades from resource level to every
 operation (see "Per-operation override" above): a resource-level
-``cacheInvalidation`` block flushes its ``tags``/``tagExpressions`` after
-*any* write operation on the resource succeeds, unless a specific operation
-overrides them with its own block.
+``cacheInvalidation`` flushes its ``tags``/``tagExpressions`` after *any*
+write operation on the resource succeeds, unless a specific operation
+overrides them with its own ``cacheInvalidation``.
 
 It fires only after a **successfully completed** non-``GET`` operation - a
 null response (e.g. a DELETE) or a 2xx status both count as success; an
 exception raised by the operation propagates without flushing anything,
 since a failed write must not invalidate a cache entry that never went
-stale. A ``GET`` operation never flushes, even when a resource-level
-``cacheInvalidation`` block cascades onto it - such a block is meant for the
-resource's write operations, and reading never invalidates anything.
+stale. A ``GET`` operation never flushes - a resource-level
+``cacheInvalidation`` is meant for the resource's write operations, and
+reading never invalidates anything.
 
 .. _response-cache-invalidation-fail-fast:
 
@@ -827,15 +772,13 @@ Fail-fast validation
 ----------------------
 
 ``cache`` and ``cacheInvalidation`` are mutually exclusive per operation, by
-HTTP method. Declaring ``cache`` explicitly on a non-``GET`` operation raises
-an ``InvalidArgumentException`` (naming the operation and entity) as soon as
-routes are built for the resource, pointing to ``cacheInvalidation`` for
-write-triggered invalidation instead. Declaring ``cacheInvalidation``
-explicitly on a ``GET`` operation raises the mirror exception, pointing to
-``cache`` for read caching instead. Both checks only apply to an *explicit*
-per-operation ``attributes`` block - a block inherited from the resource
-level (e.g. a resource-level ``cacheInvalidation`` reaching a ``GET``
-operation) is a legitimate cascade and never throws.
+HTTP method: only ``Get`` and ``GetCollection`` accept ``cache``, only
+``Post``, ``Put``, ``Patch`` and ``Delete`` accept ``cacheInvalidation``.
+Declaring the wrong one on an operation is reported by PHP
+(``Unknown named parameter``) with the class where the attribute is used,
+in YAML by an exception with the file and the path of the key (see
+:ref:`yaml-configuration`). Both are allowed on the resource, where each
+applies only to the operations accepting it.
 
 Tag validation
 ===============
@@ -912,7 +855,7 @@ carries ``X-T3api-Cache*`` headers describing what this exact request did:
   ``bypass`` when ``readCondition`` evaluated falsy and the lookup never
   ran. Present only on a cacheable request (a ``GET`` whose cache entry
   identifier could be built) - a request with nothing to cache in the first
-  place (a non-``GET`` operation, a disabled ``cache`` block, a
+  place (a non-``GET`` operation, a disabled ``cache``, a
   secured-filter bypass) carries none of it.
 - ``X-T3api-Cache-Identifier`` - the cache entry identifier: present on a
   ``hit``, and on a ``miss``/``bypass`` whenever the response was actually
@@ -960,7 +903,7 @@ bypasses the existing one - see "Cache key" above.
 
 **Why is my endpoint not cached?** - work through this list:
 
-- No ``cache`` block resolves to enabled for this exact operation - the
+- No ``cache`` resolves to enabled for this exact operation - the
   per-operation override wins in either direction (see "Per-operation
   override" above), so check both the resource and the specific operation.
 - The request is not ``GET`` - only ``GET`` operations are ever read from,

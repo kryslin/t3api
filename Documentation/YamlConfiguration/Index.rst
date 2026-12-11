@@ -18,18 +18,17 @@ Top level key is the fully qualified class name, the options are the same as of 
    :caption: EXT:my_ext/Configuration/T3api/Resources/Item.yaml
 
    Vendor\MyExt\Domain\Model\Item:
-     collectionOperations:
-       get:
+     operations:
+       - type: GetCollection
          path: /items
          normalizationContext:
            groups: [api_item]
-     itemOperations:
-       get:
+       - type: Get
          path: /items/{id}
          normalizationContext:
            groups: [api_item]
-     attributes:
-       pagination_items_per_page: 20
+     pagination:
+       itemsPerPage: 20
      filters:
        - filterClass: SourceBroker\T3api\Filter\SearchFilter
          properties:
@@ -43,37 +42,37 @@ The same resource configured with attributes:
 
 .. code-block:: php
 
-   use SourceBroker\T3api\Attribute as T3api;
+   use SourceBroker\T3api\Attribute\ApiFilter;
+   use SourceBroker\T3api\Attribute\ApiResource;
+   use SourceBroker\T3api\Attribute\Operation\Get;
+   use SourceBroker\T3api\Attribute\Operation\GetCollection;
+   use SourceBroker\T3api\Attribute\ORM\Cascade;
+   use SourceBroker\T3api\Attribute\Settings\Pagination;
    use SourceBroker\T3api\Filter\OrderFilter;
    use SourceBroker\T3api\Filter\SearchFilter;
 
-   #[T3api\ApiResource(
-       collectionOperations: [
-           'get' => [
-               'path' => '/items',
-               'normalizationContext' => ['groups' => ['api_item']],
-           ],
+   #[ApiResource(
+       operations: [
+           new GetCollection(path: '/items', normalizationContext: ['groups' => ['api_item']]),
+           new Get(path: '/items/{id}', normalizationContext: ['groups' => ['api_item']]),
        ],
-       itemOperations: [
-           'get' => [
-               'path' => '/items/{id}',
-               'normalizationContext' => ['groups' => ['api_item']],
-           ],
-       ],
-       attributes: ['pagination_items_per_page' => 20],
+       pagination: new Pagination(itemsPerPage: 20),
    )]
-   #[T3api\ApiFilter(SearchFilter::class, properties: ['title' => 'partial'])]
-   #[T3api\ApiFilter(OrderFilter::class, properties: ['title', 'datetime'])]
+   #[ApiFilter(SearchFilter::class, properties: ['title' => 'partial'])]
+   #[ApiFilter(OrderFilter::class, properties: ['title', 'datetime'])]
    class Item extends \TYPO3\CMS\Extbase\DomainObject\AbstractEntity
    {
-       #[T3api\ORM\Cascade('persist')]
+       #[Cascade('persist')]
        protected ObjectStorage $tags;
    }
 
 Options of a class:
 
-- ``collectionOperations``, ``itemOperations``, ``attributes`` - see :ref:`operations`, :ref:`pagination`,
-  :ref:`response-cache` and other chapters.
+- ``operations`` - list of operations, each with ``type`` (``GetCollection``, ``Get``, ``Post``, ``Put``, ``Patch``,
+  ``Delete``, or a fully qualified class name of an operation) and the arguments of its class, see :ref:`operations`.
+- ``pagination``, ``cache``, ``cacheInvalidation``, ``persistence``, ``upload`` - settings of the resource with the
+  arguments of the settings classes, see :ref:`pagination`, :ref:`response-cache` and other chapters. Settings of an
+  operation are keys of the operation, e.g. ``cache: {lifetime: 60}``.
 - ``filters`` - list of :ref:`filters <filtering>`, each with ``filterClass`` and optional ``strategy``,
   ``properties`` and ``arguments``, the same as arguments of ``ApiFilter`` attribute.
 - ``cascade`` - :ref:`cascade persistence <handling_cascade_persistence>` by property name. It applies to properties
@@ -84,7 +83,8 @@ Rules:
 - A class can be configured only once - in YAML or with ``ApiResource`` attribute. Both result in an exception.
   Filters and cascade from YAML are merged with attributes of the class.
 - A class configured in two YAML files results in an exception.
-- Unknown options result in an exception, to find typos early.
+- Unknown options, a value of a wrong type and an unknown operation ``type`` result in an exception with the file,
+  the class and the path of the key (e.g. ``operations.1.cache``), to find typos early.
 - Classes which do not exist or do not extend ``\TYPO3\CMS\Extbase\DomainObject\AbstractDomainObject`` are skipped,
   so an extension can configure models of an optional extension.
 

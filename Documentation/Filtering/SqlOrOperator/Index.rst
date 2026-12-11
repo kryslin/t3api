@@ -7,17 +7,17 @@ By default ``AND`` conjunction is used between all applied filters but there is 
 
 .. code-block:: php
 
-   use SourceBroker\T3api\Attribute as T3api;
+   use SourceBroker\T3api\Attribute\ApiFilter;
+   use SourceBroker\T3api\Attribute\ApiResource;
+   use SourceBroker\T3api\Attribute\Operation\GetCollection;
    use SourceBroker\T3api\Filter\SearchFilter;
 
-   #[T3api\ApiResource(
-       collectionOperations: [
-           'get' => [
-               'path' => '/users',
-           ],
+   #[ApiResource(
+       operations: [
+           new GetCollection(path: '/users'),
        ],
    )]
-   #[T3api\ApiFilter(
+   #[ApiFilter(
        SearchFilter::class,
        properties: [
            'firstName' => 'partial',

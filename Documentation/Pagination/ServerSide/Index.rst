@@ -4,23 +4,21 @@
 Server side
 ===============
 
-Server side pagination is controlled with ``pagination_enabled`` setting (enabled by default). When it is enabled every collection ``GET`` response contains at most ``pagination_items_per_page`` items and the client chooses the page with ``page`` query param (name can be changed with ``page_parameter_name``).
+Server side pagination is controlled with ``enabled`` setting (enabled by default). When it is enabled every collection ``GET`` response contains at most ``itemsPerPage`` items and the client chooses the page with ``page`` query param (name can be changed with ``pageParameterName``).
 
-To disable pagination for a resource (e.g. small dictionaries which should always be returned in full) set ``pagination_enabled`` to ``false``:
+To disable pagination for a resource (e.g. small dictionaries which should always be returned in full) set ``enabled`` to ``false``:
 
 .. code-block:: php
 
-   use SourceBroker\T3api\Attribute as T3api;
+   use SourceBroker\T3api\Attribute\ApiResource;
+   use SourceBroker\T3api\Attribute\Operation\GetCollection;
+   use SourceBroker\T3api\Attribute\Settings\Pagination;
 
-   #[T3api\ApiResource(
-       collectionOperations: [
-           'get' => [
-               'path' => '/news/tags',
-           ],
+   #[ApiResource(
+       operations: [
+           new GetCollection(path: '/news/tags'),
        ],
-       attributes: [
-           'pagination_enabled' => false,
-       ],
+       pagination: new Pagination(enabled: false),
    )]
    class Tag extends \GeorgRinger\News\Domain\Model\Tag
    {
@@ -30,12 +28,9 @@ To change the name of the page param or the number of items on page:
 
 .. code-block:: php
 
-   #[T3api\ApiResource(
+   #[ApiResource(
        ...,
-       attributes: [
-           'pagination_items_per_page' => 12,
-           'page_parameter_name' => 'p',
-       ],
+       pagination: new Pagination(itemsPerPage: 12, pageParameterName: 'p'),
    )]
 
 Now the third page is available under ``?p=3``.

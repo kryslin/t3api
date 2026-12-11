@@ -11,18 +11,17 @@ If the parameter is passed as an array (``?property[]=true``) only the first val
 
 .. code-block:: php
 
-   use SourceBroker\T3api\Attribute as T3api;
+   use SourceBroker\T3api\Attribute\ApiFilter;
+   use SourceBroker\T3api\Attribute\ApiResource;
+   use SourceBroker\T3api\Attribute\Operation\GetCollection;
    use SourceBroker\T3api\Filter\BooleanFilter;
 
-   #[T3api\ApiResource(
-       collectionOperations: [
-           'get' => [
-               'method' => 'GET',
-               'path' => '/news/news',
-           ],
+   #[ApiResource(
+       operations: [
+           new GetCollection(path: '/news/news'),
        ],
    )]
-   #[T3api\ApiFilter(BooleanFilter::class, properties: ['istopnews'])]
+   #[ApiFilter(BooleanFilter::class, properties: ['istopnews'])]
    class News extends \GeorgRinger\News\Domain\Model\News
    {
    }

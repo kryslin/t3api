@@ -15,7 +15,7 @@ Default direction can be set as the strategy of the property. It is used when th
 
 .. code-block:: php
 
-   #[T3api\ApiFilter(OrderFilter::class, properties: ['title' => 'asc', 'datetime' => 'desc'])]
+   #[ApiFilter(OrderFilter::class, properties: ['title' => 'asc', 'datetime' => 'desc'])]
 
 When the client does not send any ``order`` parameter, the collection is ordered with default ordering of the repository.
 
@@ -23,17 +23,17 @@ It may happen that conflict of names will occur if ``order`` is also the name of
 
 .. code-block:: php
 
-   use SourceBroker\T3api\Attribute as T3api;
+   use SourceBroker\T3api\Attribute\ApiFilter;
+   use SourceBroker\T3api\Attribute\ApiResource;
+   use SourceBroker\T3api\Attribute\Operation\GetCollection;
    use SourceBroker\T3api\Filter\OrderFilter;
 
-   #[T3api\ApiResource(
-       collectionOperations: [
-           'get' => [
-               'path' => '/news/news',
-           ],
+   #[ApiResource(
+       operations: [
+           new GetCollection(path: '/news/news'),
        ],
    )]
-   #[T3api\ApiFilter(
+   #[ApiFilter(
        OrderFilter::class,
        properties: ['title', 'datetime'],
        arguments: ['orderParameterName' => 'myOrderParameterName'],

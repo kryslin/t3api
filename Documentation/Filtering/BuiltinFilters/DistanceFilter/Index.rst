@@ -15,10 +15,10 @@ Configuration for distance filter looks a little bit different than for other bu
 
 .. code-block:: php
 
-    use SourceBroker\T3api\Attribute as T3api;
+    use SourceBroker\T3api\Attribute\ApiFilter;
     use SourceBroker\T3api\Filter\DistanceFilter;
 
-    #[T3api\ApiFilter(
+    #[ApiFilter(
         DistanceFilter::class,
         arguments: [
             'parameterName' => 'position',

@@ -80,7 +80,7 @@ An existing record which can not be found (also a hidden one) returns ``400 Bad 
    denormalization groups - otherwise a record can be moved to another parent by updating it.
 
 If records of your relations are owned by users and should be checked by their owner, add a rule for it in
-``security_post_denormalize`` of the operation, e.g. a method of the model which checks all items, see
+``securityPostDenormalize`` of the operation, e.g. a method of the model which checks all items, see
 :ref:`security`.
 
 Cascade persistence - creating related entity in single request

@@ -4,7 +4,7 @@
 Yaml metadata
 =============
 
-Serialization of your own models is usually configured with t3api attributes (``#[T3api\Serializer\Groups]`` etc.) directly in the model. It is not possible for classes you do not own - e.g. models of 3rd party extensions (``EXT:news``) or TYPO3 core. For such classes serialization metadata can be defined in YAML files.
+Serialization of your own models is usually configured with t3api attributes (``#[Groups]`` etc.) directly in the model. It is not possible for classes you do not own - e.g. models of 3rd party extensions (``EXT:news``) or TYPO3 core. For such classes serialization metadata can be defined in YAML files.
 
 YAML files are read from ``Configuration/T3api/Serialization/`` of every loaded extension (``*.yaml`` and ``*.yml``), see :ref:`yaml-configuration_serialization`. Other directories can be registered in ``$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['serializerMetadataDirs']`` in ``ext_localconf.php``:
 

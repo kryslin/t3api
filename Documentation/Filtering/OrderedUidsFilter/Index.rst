@@ -62,10 +62,10 @@ Registration works the same as for any other filter:
 
 .. code-block:: php
 
-   use SourceBroker\T3api\Attribute as T3api;
+   use SourceBroker\T3api\Attribute\ApiFilter;
    use Vendor\Extension\Filter\RelevanceSearchFilter;
 
-   #[T3api\ApiFilter(RelevanceSearchFilter::class, arguments: ['parameterName' => 'search'])]
+   #[ApiFilter(RelevanceSearchFilter::class, arguments: ['parameterName' => 'search'])]
    class Recipe extends \TYPO3\CMS\Extbase\DomainObject\AbstractEntity
    {
    }
@@ -82,7 +82,7 @@ By default the ranking is the primary ordering and orderings requested through :
 
 .. code-block:: php
 
-   #[T3api\ApiFilter(
+   #[ApiFilter(
        RelevanceSearchFilter::class,
        arguments: ['parameterName' => 'search', 'rankingPrecedence' => 'afterOrderFilter'],
    )]

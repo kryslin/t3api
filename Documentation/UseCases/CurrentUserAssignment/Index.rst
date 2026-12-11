@@ -9,9 +9,9 @@ Let's say that our frontend users can vote in the poll and we want to persist us
 
 To achieve the same effect you could just send current user UID inside payload of the request (like ``{"user": 50}``) but there is one huge difference in these approaches - if value comes from request payload you need to ensure it is not faked.
 
-It is much easier just to add ``#[T3api\Serializer\Type\CurrentFeUser]`` attribute to property where current user should be assigned to. **It is done already on API side so you do not need to protect it in any special way**.
+It is much easier just to add ``#[CurrentFeUser]`` attribute to property where current user should be assigned to. **It is done already on API side so you do not need to protect it in any special way**.
 
-Attribute ``#[T3api\Serializer\Type\CurrentFeUser]`` accepts one parameter which is the name of the class which represents frontend user (in our example it is: ``Vendor\Poll\Domain\Model\User``).
+Attribute ``#[CurrentFeUser]`` accepts one parameter which is the name of the class which represents frontend user (in our example it is: ``Vendor\Poll\Domain\Model\User``).
 
 .. code-block:: php
    :caption: EXT:poll/Classes/Domain/Model/Vote.php
@@ -20,16 +20,14 @@ Attribute ``#[T3api\Serializer\Type\CurrentFeUser]`` accepts one parameter which
 
    namespace Vendor\Poll\Domain\Model;
 
-   use SourceBroker\T3api\Attribute as T3api;
+   use SourceBroker\T3api\Attribute\ApiResource;
+   use SourceBroker\T3api\Attribute\Operation\Post;
+   use SourceBroker\T3api\Attribute\Serializer\Type\CurrentFeUser;
    use TYPO3\CMS\Extbase\DomainObject\AbstractEntity;
 
-   #[T3api\ApiResource(
-       collectionOperations: [
-           'post' => [
-               'method' => 'POST',
-               'path' => '/votes',
-               'security' => 'frontend.user.isLoggedIn',
-           ],
+   #[ApiResource(
+       operations: [
+           new Post(path: '/votes', security: 'frontend.user.isLoggedIn'),
        ],
    )]
    class Vote extends AbstractEntity
@@ -39,7 +37,7 @@ Attribute ``#[T3api\Serializer\Type\CurrentFeUser]`` accepts one parameter which
       /**
        * @var User
        */
-      #[T3api\Serializer\Type\CurrentFeUser(User::class)]
+      #[CurrentFeUser(User::class)]
       protected $user;
 
       // ...
