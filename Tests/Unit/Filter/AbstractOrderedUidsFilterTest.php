@@ -31,7 +31,7 @@ class AbstractOrderedUidsFilterTest extends UnitTestCase
         $query->expects(self::never())->method('in');
 
         self::assertNull(
-            $this->createFilter()->filterProperty('search', null, $query, $this->createApiFilter())
+            $this->createFilter()->filterProperty('search', null, $query, $this->createApiFilter(), $this->createOperation())
         );
     }
 
@@ -47,7 +47,7 @@ class AbstractOrderedUidsFilterTest extends UnitTestCase
 
         self::assertSame(
             $constraint,
-            $this->createFilter()->filterProperty('search', [5, 3, 9], $query, $this->createApiFilter())
+            $this->createFilter()->filterProperty('search', [5, 3, 9], $query, $this->createApiFilter(), $this->createOperation())
         );
     }
 
@@ -60,7 +60,7 @@ class AbstractOrderedUidsFilterTest extends UnitTestCase
             ->with('uid', [0])
             ->willReturn($this->createMock(ConstraintInterface::class));
 
-        $this->createFilter()->filterProperty('search', [], $query, $this->createApiFilter());
+        $this->createFilter()->filterProperty('search', [], $query, $this->createApiFilter(), $this->createOperation());
     }
 
     #[Test]
@@ -72,7 +72,7 @@ class AbstractOrderedUidsFilterTest extends UnitTestCase
         $query = $this->createMock(Query::class);
         $query->expects(self::never())->method('statement');
 
-        $filter->filterProperty('search', null, $query, $apiFilter);
+        $filter->filterProperty('search', null, $query, $apiFilter, $this->createOperation());
         $filter->modifyQuery($query, $apiFilter, $this->createOperation());
     }
 
@@ -86,7 +86,7 @@ class AbstractOrderedUidsFilterTest extends UnitTestCase
         $query->method('in')->willReturn($this->createMock(ConstraintInterface::class));
         $query->expects(self::never())->method('getSource');
 
-        $filter->filterProperty('search', [1, 2], $query, $apiFilter);
+        $filter->filterProperty('search', [1, 2], $query, $apiFilter, $this->createOperation());
         $filter->modifyQuery($query, $apiFilter, $this->createOperation());
     }
 
@@ -111,7 +111,7 @@ class AbstractOrderedUidsFilterTest extends UnitTestCase
 
         $query->expects(self::once())->method('statement')->with($queryBuilder);
 
-        $filter->filterProperty('search', [5, 3, 9], $query, $apiFilter);
+        $filter->filterProperty('search', [5, 3, 9], $query, $apiFilter, $this->createOperation());
         $filter->modifyQuery($query, $apiFilter, $this->createOperation());
     }
 
@@ -133,7 +133,7 @@ class AbstractOrderedUidsFilterTest extends UnitTestCase
         $query->method('getStatement')->willReturn(new Statement($queryBuilder));
         $query->expects(self::never())->method('statement');
 
-        $filter->filterProperty('search', [7, 8], $query, $apiFilter);
+        $filter->filterProperty('search', [7, 8], $query, $apiFilter, $this->createOperation());
         $filter->modifyQuery($query, $apiFilter, $this->createOperation());
     }
 
@@ -157,8 +157,8 @@ class AbstractOrderedUidsFilterTest extends UnitTestCase
         $queryParser->method('convertQueryToDoctrineQueryBuilder')->willReturn($queryBuilder);
         GeneralUtility::addInstance(Typo3DbQueryParser::class, $queryParser);
 
-        $filter->filterProperty('search', [5, 3], $query, $firstDeclaration);
-        $filter->filterProperty('search', [9], $query, $secondDeclaration);
+        $filter->filterProperty('search', [5, 3], $query, $firstDeclaration, $this->createOperation());
+        $filter->filterProperty('search', [9], $query, $secondDeclaration, $this->createOperation());
 
         $filter->modifyQuery($query, $firstDeclaration, $this->createOperation());
     }
@@ -173,7 +173,7 @@ class AbstractOrderedUidsFilterTest extends UnitTestCase
         $addedOrderings = [];
         $queryBuilder = $this->createConvertedQueryBuilderMock($query, ['`title` DESC'], $addedOrderings);
 
-        $filter->filterProperty('search', [5, 3], $query, $apiFilter);
+        $filter->filterProperty('search', [5, 3], $query, $apiFilter, $this->createOperation());
         $filter->modifyQuery($query, $apiFilter, $this->createOperation());
         $query->method('getStatement')->willReturn(new Statement($queryBuilder));
         GeneralUtility::makeInstance(StatementQueryBuilderProvider::class)->applyDeferredOrderings($query);
@@ -191,7 +191,7 @@ class AbstractOrderedUidsFilterTest extends UnitTestCase
         $addedOrderings = [];
         $queryBuilder = $this->createConvertedQueryBuilderMock($query, ['`title` DESC'], $addedOrderings);
 
-        $filter->filterProperty('search', [5, 3], $query, $apiFilter);
+        $filter->filterProperty('search', [5, 3], $query, $apiFilter, $this->createOperation());
         $filter->modifyQuery($query, $apiFilter, $this->createOperation());
         $query->method('getStatement')->willReturn(new Statement($queryBuilder));
         GeneralUtility::makeInstance(StatementQueryBuilderProvider::class)->applyDeferredOrderings($query);
@@ -211,7 +211,7 @@ class AbstractOrderedUidsFilterTest extends UnitTestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionCode(1790627277671);
 
-        $filter->filterProperty('search', [5, 3], $query, $apiFilter);
+        $filter->filterProperty('search', [5, 3], $query, $apiFilter, $this->createOperation());
         $filter->modifyQuery($query, $apiFilter, $this->createOperation());
     }
 

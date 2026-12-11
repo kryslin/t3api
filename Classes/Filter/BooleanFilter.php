@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SourceBroker\T3api\Filter;
 
 use SourceBroker\T3api\Domain\Model\ApiFilter;
+use SourceBroker\T3api\Domain\Model\CollectionOperation;
 use SourceBroker\T3api\OpenApi\Objects\Parameter;
 use SourceBroker\T3api\OpenApi\Objects\Schema;
 use SourceBroker\T3api\Utility\ParameterUtility;
@@ -30,9 +31,10 @@ class BooleanFilter extends AbstractFilter implements OpenApiSupportingFilterInt
      */
     public function filterProperty(
         string $property,
-        $values,
+        mixed $values,
         QueryInterface $query,
-        ApiFilter $apiFilter
+        ApiFilter $apiFilter,
+        CollectionOperation $operation,
     ): ?ConstraintInterface {
         return $query->equals($property, ParameterUtility::toBoolean(((array)$values)[0]));
     }

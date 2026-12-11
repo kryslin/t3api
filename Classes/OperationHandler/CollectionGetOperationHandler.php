@@ -42,7 +42,7 @@ class CollectionGetOperationHandler extends AbstractCollectionOperationHandler
             $collectionResponseClass,
             $operation,
             $request,
-            $repository->findFiltered($operation->getFilters(), $request)
+            $repository->findFiltered($operation, $request)
         );
 
         return $responseObject;

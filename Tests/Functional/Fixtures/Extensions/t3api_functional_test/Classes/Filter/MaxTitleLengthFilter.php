@@ -28,9 +28,10 @@ class MaxTitleLengthFilter extends AbstractFilter implements QueryModifierInterf
 
     public function filterProperty(
         string $property,
-        $values,
+        mixed $values,
         QueryInterface $query,
-        ApiFilter $apiFilter
+        ApiFilter $apiFilter,
+        CollectionOperation $operation,
     ): ?ConstraintInterface {
         $this->maxLengthPerDeclaration[spl_object_id($apiFilter)] = (int)(is_array($values) ? reset($values) : $values);
 

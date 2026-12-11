@@ -11,6 +11,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use SourceBroker\T3api\Dispatcher\Bootstrap;
 use SourceBroker\T3api\Domain\Model\ApiFilter;
+use SourceBroker\T3api\Domain\Model\CollectionOperation;
 use SourceBroker\T3api\Domain\Repository\ApiResourceRepository;
 use SourceBroker\T3api\Exception\BadRequestException;
 use SourceBroker\T3api\Filter\DistanceFilter;
@@ -123,7 +124,8 @@ class BadRequestDispatcherTest extends AbstractDispatcherTestCase
             'position',
             ['lat' => '50.06'],
             self::createStub(QueryInterface::class),
-            new ApiFilter(DistanceFilter::class, 'position', '', ['parameterName' => 'position'])
+            new ApiFilter(DistanceFilter::class, 'position', '', ['parameterName' => 'position']),
+            self::createStub(CollectionOperation::class)
         );
     }
 

@@ -7,7 +7,6 @@ namespace SourceBroker\T3api\Domain\Repository;
 use SourceBroker\T3api\Domain\Model\ApiFilter;
 use SourceBroker\T3api\Domain\Model\CollectionOperation;
 use SourceBroker\T3api\Domain\Model\OperationInterface;
-use SourceBroker\T3api\Exception\MissingCollectionOperationException;
 use SourceBroker\T3api\Filter\FilterInterface;
 use SourceBroker\T3api\Filter\QueryModifierInterface;
 use SourceBroker\T3api\Filter\StatementQueryBuilderProvider;
@@ -84,10 +83,7 @@ class CommonRepository
         return $this->persistenceManager->getObjectByIdentifier($uid, $this->objectType);
     }
 
-    /**
-     * @param ApiFilter[] $apiFilters
-     */
-    public function findFiltered(array $apiFilters, Request $request): QueryInterface
+    public function findFiltered(CollectionOperation $operation, Request $request): QueryInterface
     {
         parse_str($request->getQueryString() ?? '', $queryParams);
 
@@ -95,7 +91,7 @@ class CommonRepository
         $constraintGroups = [];
         $queryModifiers = [];
 
-        $apiFilters = $this->filterGrantedFilters($apiFilters);
+        $apiFilters = $this->filterGrantedFilters($operation->getFilters());
         $apiFilters = $this->filterAndSortApiFiltersByQueryParams($apiFilters, $queryParams);
 
         foreach ($apiFilters as $apiFilter) {
@@ -107,7 +103,8 @@ class CommonRepository
                 $apiFilter->getProperty(),
                 $queryParams[$parameterName],
                 $query,
-                $apiFilter
+                $apiFilter,
+                $operation
             );
 
             if ($constraint instanceof ConstraintInterface) {
@@ -135,17 +132,6 @@ class CommonRepository
         // the QOM constraint model cannot express (ORDER BY FIELD(uid, ...) for a relevance
         // ranking). Runs after matching() so the query already carries every constraint.
         if ($queryModifiers !== []) {
-            $operation = $this->operation ?? null;
-            if (!$operation instanceof CollectionOperation) {
-                throw new MissingCollectionOperationException(
-                    sprintf(
-                        'Query modifiers require a repository built for a collection operation, `%s` given.',
-                        get_debug_type($operation)
-                    ),
-                    1784102345678
-                );
-            }
-
             foreach ($queryModifiers as [$filter, $apiFilter]) {
                 $filter->modifyQuery($query, $apiFilter, $operation);
             }

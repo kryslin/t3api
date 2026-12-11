@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SourceBroker\T3api\Filter;
 
 use SourceBroker\T3api\Domain\Model\ApiFilter;
+use SourceBroker\T3api\Domain\Model\CollectionOperation;
 use SourceBroker\T3api\Exception\BadRequestException;
 use SourceBroker\T3api\OpenApi\Objects\Parameter;
 use SourceBroker\T3api\OpenApi\Objects\Schema;
@@ -38,9 +39,10 @@ class OrderFilter extends AbstractFilter implements OpenApiSupportingFilterInter
      */
     public function filterProperty(
         string $property,
-        $values,
+        mixed $values,
         QueryInterface $query,
-        ApiFilter $apiFilter
+        ApiFilter $apiFilter,
+        CollectionOperation $operation,
     ): ?ConstraintInterface {
         if (!isset($values[$property])) {
             return null;

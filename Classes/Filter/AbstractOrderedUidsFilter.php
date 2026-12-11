@@ -58,9 +58,10 @@ abstract class AbstractOrderedUidsFilter extends AbstractFilter implements Query
 
     public function filterProperty(
         string $property,
-        $values,
+        mixed $values,
         QueryInterface $query,
-        ApiFilter $apiFilter
+        ApiFilter $apiFilter,
+        CollectionOperation $operation,
     ): ?ConstraintInterface {
         $uids = $this->resolveOrderedUids($values, $apiFilter);
         if ($uids === null) {

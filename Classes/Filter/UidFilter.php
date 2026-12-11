@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SourceBroker\T3api\Filter;
 
 use SourceBroker\T3api\Domain\Model\ApiFilter;
+use SourceBroker\T3api\Domain\Model\CollectionOperation;
 use TYPO3\CMS\Core\Context\LanguageAspect;
 use TYPO3\CMS\Extbase\Persistence\Generic\Qom\ConstraintInterface;
 use TYPO3\CMS\Extbase\Persistence\QueryInterface;
@@ -13,9 +14,10 @@ class UidFilter extends NumericFilter
 {
     public function filterProperty(
         string $property,
-        $values,
+        mixed $values,
         QueryInterface $query,
-        ApiFilter $apiFilter
+        ApiFilter $apiFilter,
+        CollectionOperation $operation,
     ): ?ConstraintInterface {
         $query->getQuerySettings()->setRespectSysLanguage(false);
         $languageAspect = new LanguageAspect(
@@ -25,6 +27,6 @@ class UidFilter extends NumericFilter
         );
         $query->getQuerySettings()->setLanguageAspect($languageAspect);
 
-        return parent::filterProperty($property, $values, $query, $apiFilter);
+        return parent::filterProperty($property, $values, $query, $apiFilter, $operation);
     }
 }

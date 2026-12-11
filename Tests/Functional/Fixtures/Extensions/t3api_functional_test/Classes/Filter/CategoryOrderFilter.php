@@ -23,9 +23,10 @@ class CategoryOrderFilter extends AbstractFilter implements QueryModifierInterfa
 
     public function filterProperty(
         string $property,
-        $values,
+        mixed $values,
         QueryInterface $query,
-        ApiFilter $apiFilter
+        ApiFilter $apiFilter,
+        CollectionOperation $operation,
     ): ?ConstraintInterface {
         $this->active = (bool)(is_array($values) ? reset($values) : $values);
 
