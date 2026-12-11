@@ -8,7 +8,6 @@ use JMS\Serializer\Context;
 use JMS\Serializer\DeserializationContext;
 use JMS\Serializer\GraphNavigatorInterface;
 use JMS\Serializer\Handler\SubscribingHandlerInterface;
-use SourceBroker\T3api\Service\SerializerMetadataService;
 
 abstract class AbstractHandler implements SubscribingHandlerInterface
 {
@@ -73,6 +72,6 @@ abstract class AbstractHandler implements SubscribingHandlerInterface
 
     protected function getDecodedParams(array $params): array
     {
-        return array_map(SerializerMetadataService::class . '::decodeFromSingleHandlerParam', $params);
+        return array_map(HandlerParams::decode(...), $params);
     }
 }
