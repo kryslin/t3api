@@ -7,12 +7,9 @@ namespace SourceBroker\T3api\Tests\Functional\Controller;
 use PHPUnit\Framework\Attributes\Test;
 use SourceBroker\T3api\Controller\OpenApiController;
 use SourceBroker\T3api\Service\SiteService;
-use Symfony\Component\Yaml\Yaml;
-use TYPO3\CMS\Core\Cache\CacheManager;
-use TYPO3\CMS\Core\Core\Environment;
+use TYPO3\CMS\Core\Configuration\SiteWriter;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\ServerRequest;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 /**
@@ -34,7 +31,6 @@ class OpenApiControllerMultiSiteTest extends FunctionalTestCase
         parent::setUp();
         $this->writeSiteConfiguration('main', 1, 'https://main.example.com/', '_api');
         $this->writeSiteConfiguration('second', 2, 'https://second.example.com/', 'v1');
-        $this->flushSiteConfigurationCaches();
         SiteService::reset();
     }
 
@@ -96,14 +92,9 @@ class OpenApiControllerMultiSiteTest extends FunctionalTestCase
         return json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
     }
 
-    /**
-     * Writes the site configuration file directly, see AbstractDispatcherTestCase::writeSiteConfiguration().
-     */
     private function writeSiteConfiguration(string $identifier, int $rootPageId, string $base, string $apiBasePath): void
     {
-        $siteConfigurationDirectory = Environment::getConfigPath() . '/sites/' . $identifier;
-        GeneralUtility::mkdir_deep($siteConfigurationDirectory);
-        file_put_contents($siteConfigurationDirectory . '/config.yaml', Yaml::dump([
+        $this->get(SiteWriter::class)->write($identifier, [
             'rootPageId' => $rootPageId,
             'base' => $base,
             'languages' => [
@@ -122,16 +113,6 @@ class OpenApiControllerMultiSiteTest extends FunctionalTestCase
                     'basePath' => $apiBasePath,
                 ],
             ],
-        ], 99, 2));
-    }
-
-    /**
-     * See AbstractDispatcherTestCase::flushSiteConfigurationCaches().
-     */
-    private function flushSiteConfigurationCaches(): void
-    {
-        $cacheManager = $this->get(CacheManager::class);
-        $cacheManager->getCache('core')->remove('sites-configuration');
-        $cacheManager->getCache('runtime')->remove('sites-configuration');
+        ]);
     }
 }

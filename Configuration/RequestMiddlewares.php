@@ -38,23 +38,6 @@ $frontendMiddlewares = [
     ],
 ];
 
-// Only required on TYPO3 v12: applies the X-Locale-style header language override before TSFE
-// is built. Remove this middleware (and the T3apiRequestLanguageResolver class) entirely once
-// TYPO3 v12 support is dropped.
-if ((new Typo3Version())->getMajorVersion() < 13) {
-    $frontendMiddlewares['sourcebroker/t3api/prepare-api-request'] = [
-        'target' => \SourceBroker\T3api\Middleware\T3apiRequestLanguageResolver::class,
-        'after' => [
-            'typo3/cms-frontend/site',
-            // `$GLOBALS['BE_USER']` is needed to allow disabled languages for backend users
-            'typo3/cms-frontend/backend-user-authentication',
-        ],
-        'before' => [
-            'typo3/cms-frontend/tsfe',
-        ],
-    ];
-}
-
 return [
     'frontend' => $frontendMiddlewares,
 ];

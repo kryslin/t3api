@@ -12,35 +12,35 @@
 		}
 	],
 	"require": {
-		"php": "^8.1.0",
+		"php": "^8.2.0",
 		"ext-json": "*",
 		"ext-pdo": "*",
 		"ext-tokenizer": "*",
 		"jms/serializer": "^3.30",
 		"phpdocumentor/reflection-docblock": "^5.2 || ^6.0",
-		"symfony/cache": "^6.4 || ^7.0",
-		"symfony/expression-language": "^6.4 || ^7.0",
-		"symfony/http-foundation": "^6.4 || ^7.0",
-		"symfony/mime": "^6.4 || ^7.0",
-		"symfony/property-info": "^6.4 || ^7.0",
-		"symfony/psr-http-message-bridge": "^6.4 || ^7.0",
-		"symfony/routing": "^6.4 || ^7.0",
-		"typo3/cms-core": "^12.4.18 || ^13.3 || ^14.0",
-		"typo3/cms-extbase": "^12.4.18 || ^13.3 || ^14.0",
-		"typo3/cms-frontend": "^12.4.18 || ^13.3 || ^14.0"
+		"symfony/cache": "^7.1",
+		"symfony/expression-language": "^7.1",
+		"symfony/http-foundation": "^7.1",
+		"symfony/mime": "^7.1",
+		"symfony/property-info": "^7.1",
+		"symfony/psr-http-message-bridge": "^7.1",
+		"symfony/routing": "^7.1",
+		"typo3/cms-core": "^13.4 || ^14.0",
+		"typo3/cms-extbase": "^13.4 || ^14.0",
+		"typo3/cms-frontend": "^13.4 || ^14.0"
 	},
 	"require-dev": {
 		"composer/class-map-generator": "^1.7",
 		"ergebnis/composer-normalize": "^2.47.0",
 		"friendsofphp/php-cs-fixer": "^3.75.0",
 		"phpstan/extension-installer": "^1.2.0",
-		"phpstan/phpstan": "^1.12.26 || ^2.1",
-		"saschaegerer/phpstan-typo3": "~1.10.2 || ^3.0",
+		"phpstan/phpstan": "^2.1",
+		"saschaegerer/phpstan-typo3": "^3.0",
 		"seld/jsonlint": "^1.11.0",
-		"symfony/yaml": "^6.0 || ^7.0",
-		"typo3/cms-install": "^12.4.18 || ^13.3 || ^14.0",
+		"symfony/yaml": "^7.1",
+		"typo3/cms-install": "^13.4 || ^14.0",
 		"typo3/coding-standards": "^0.8",
-		"typo3/testing-framework": "^8.2.1 || ^9.5"
+		"typo3/testing-framework": "^9.5"
 	},
 	"replace": {
 		"typo3-ter/t3api": "self.version"

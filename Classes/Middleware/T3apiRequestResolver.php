@@ -30,7 +30,6 @@ class T3apiRequestResolver implements MiddlewareInterface
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
         if (RouteService::routeHasT3ApiResourceEnhancerQueryParam($request)) {
-            // Required for TYPO3 13+ (TYPO3 12 requires T3apiRequestLanguageResolver)
             $request = $this->requestLanguageService->withLanguageFromHeader($request);
 
             // @todo Refactor RouteService to receive the current request explicitly (DI or an

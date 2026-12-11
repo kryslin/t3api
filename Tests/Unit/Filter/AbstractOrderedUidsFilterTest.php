@@ -237,11 +237,7 @@ class AbstractOrderedUidsFilterTest extends UnitTestCase
         );
 
         $queryBuilder = $this->createQueryBuilderMock($doctrineQueryBuilder);
-        if (method_exists(QueryBuilder::class, 'getOrderBy')) {
-            $queryBuilder->method('getOrderBy')->willReturn($extbaseOrderings);
-        } else {
-            $queryBuilder->method('getQueryPart')->willReturnMap([['orderBy', $extbaseOrderings]]);
-        }
+        $queryBuilder->method('getOrderBy')->willReturn($extbaseOrderings);
 
         $queryParser = $this->createMock(Typo3DbQueryParser::class);
         $queryParser->method('convertQueryToDoctrineQueryBuilder')->willReturnMap([[$query, $queryBuilder]]);

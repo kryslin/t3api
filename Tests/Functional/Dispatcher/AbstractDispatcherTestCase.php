@@ -7,14 +7,11 @@ namespace SourceBroker\T3api\Tests\Functional\Dispatcher;
 use SourceBroker\T3api\Dispatcher\Bootstrap;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 use Symfony\Component\Routing\RequestContext;
-use Symfony\Component\Yaml\Yaml;
-use TYPO3\CMS\Core\Cache\CacheManager;
-use TYPO3\CMS\Core\Core\Environment;
+use TYPO3\CMS\Core\Configuration\SiteWriter;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Site\SiteFinder;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 /**
@@ -73,17 +70,9 @@ abstract class AbstractDispatcherTestCase extends FunctionalTestCase
             ->processOperationByRequest($requestContext, $symfonyRequest, $response);
     }
 
-    /**
-     * Writes the site configuration file directly instead of going through
-     * `TYPO3\CMS\Core\Configuration\SiteWriter`, which only exists from TYPO3 13.1 onwards
-     * (in earlier versions writing was a responsibility of `SiteConfiguration` itself) - this
-     * keeps the test working across the whole TYPO3 12/13/14 support range.
-     */
     private function writeSiteConfiguration(): void
     {
-        $siteConfigurationDirectory = Environment::getConfigPath() . '/sites/' . self::SITE_IDENTIFIER;
-        GeneralUtility::mkdir_deep($siteConfigurationDirectory);
-        file_put_contents($siteConfigurationDirectory . '/config.yaml', Yaml::dump([
+        $this->get(SiteWriter::class)->write(self::SITE_IDENTIFIER, [
             'rootPageId' => 1,
             'base' => '/',
             'languages' => [
@@ -102,21 +91,6 @@ abstract class AbstractDispatcherTestCase extends FunctionalTestCase
                     'basePath' => '_api',
                 ],
             ],
-        ], 99, 2));
-
-        $this->flushSiteConfigurationCaches();
-    }
-
-    /**
-     * `SiteConfiguration` caches its resolved sites under the fixed identifier `sites-configuration`
-     * in both the `core` and `runtime` caches; a direct file write bypasses the invalidation that
-     * `SiteWriter::write()`/`SiteConfiguration::write()` would otherwise trigger via
-     * `SiteConfigurationChangedEvent`, so both entries are removed explicitly here.
-     */
-    private function flushSiteConfigurationCaches(): void
-    {
-        $cacheManager = $this->get(CacheManager::class);
-        $cacheManager->getCache('core')->remove('sites-configuration');
-        $cacheManager->getCache('runtime')->remove('sites-configuration');
+        ]);
     }
 }

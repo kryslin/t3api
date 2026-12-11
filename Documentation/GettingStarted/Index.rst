@@ -29,8 +29,6 @@ Supported versions:
 
    * - TYPO3
      - PHP
-   * - 12.4
-     - 8.1 - 8.4
    * - 13.4
      - 8.2 - 8.5
    * - 14

@@ -73,13 +73,9 @@ class FileTokenSubscriber implements EventSubscriberInterface
         $metadataStack = $event->getContext()->getMetadataStack();
         $propertyMetadata = $metadataStack->isEmpty() ? null : $metadataStack->top();
 
-        // Declared in `File` since TYPO3 13, in its parent class `AbstractFileFolder` before
         return $propertyMetadata instanceof PropertyMetadata
             && $propertyMetadata->name === 'originalResource'
-            && (
-                is_a($propertyMetadata->class, ExtbaseFile::class, true)
-                || is_a(ExtbaseFile::class, $propertyMetadata->class, true)
-            );
+            && is_a($propertyMetadata->class, ExtbaseFile::class, true);
     }
 
     public static function isEnabledForAllFiles(Context $context): bool

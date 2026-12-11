@@ -10,10 +10,10 @@ set -e
 source .ddev/test/utils-install.sh
 install_start "13"
 
-composer req typo3/cms-backend:'^13.3' typo3/cms-core:'^13.3' typo3/cms-extbase:'^13.3' typo3/cms-filelist:'^13.3' \
-            typo3/cms-fluid:'^13.3' typo3/cms-frontend:'^13.3' typo3/cms-recycler:'^13.3' typo3/cms-tstemplate:'^13.3' \
-            typo3/cms-info:'^13.3' typo3/cms-lowlevel:'^13.3' typo3/cms-rte-ckeditor:'^13.3' typo3/cms-impexp:'^13.3' \
-            typo3/cms-install:'^13.3' \
+composer req typo3/cms-backend:'^13.4' typo3/cms-core:'^13.4' typo3/cms-extbase:'^13.4' typo3/cms-filelist:'^13.4' \
+            typo3/cms-fluid:'^13.4' typo3/cms-frontend:'^13.4' typo3/cms-recycler:'^13.4' typo3/cms-tstemplate:'^13.4' \
+            typo3/cms-info:'^13.4' typo3/cms-lowlevel:'^13.4' typo3/cms-rte-ckeditor:'^13.4' typo3/cms-impexp:'^13.4' \
+            typo3/cms-install:'^13.4' \
             helhum/typo3-console:'^8.2.1' \
             cweagans/composer-patches:'^1.7.3' georgringer/news:'^12.1 || ^14.0' \
             sourcebroker/t3apinews:'^1.0.0' v/site:'^1.0.0' \

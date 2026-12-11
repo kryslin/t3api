@@ -25,10 +25,10 @@ use Rector\Renaming\ValueObject\RenameCast;
 use Ssch\TYPO3Rector\Set\Typo3SetList;
 
 /**
- * Compatibility check (run in dry-run mode in CI) for TYPO3 12 - 14 and PHP 8.1 - 8.5.
+ * Compatibility check (run in dry-run mode in CI) for TYPO3 13 - 14 and PHP 8.2 - 8.5.
  *
  * Only deprecation fixes are enabled for PHP 8.4 / 8.5. Rules that introduce syntax
- * or functions not available in PHP 8.1 (array_first(), new without parentheses,
+ * or functions not available in PHP 8.2 (array_first(), new without parentheses,
  * #[\Override] on properties etc.) are deliberately left out.
  */
 return RectorConfig::configure()
@@ -40,7 +40,6 @@ return RectorConfig::configure()
         __DIR__ . '/../../ext_localconf.php',
     ])
     ->withSets([
-        Typo3SetList::TYPO3_12,
         Typo3SetList::TYPO3_13,
         Typo3SetList::TYPO3_14,
     ])
@@ -69,7 +68,7 @@ return RectorConfig::configure()
     ->withConfiguredRule(RenameConstantRector::class, ['FILTER_DEFAULT' => 'FILTER_UNSAFE_RAW'])
     ->withSkip([
         // @todo Remove when support for TYPO3 v13 is dropped. Menu::makeMenuItem() is deprecated in v14,
-        //  but ComponentFactory does not exist in v12 / v13.
+        //  but ComponentFactory does not exist in v13.
         \Ssch\TYPO3Rector\TYPO314\v0\MigrateButtonBarMenuAndMenuRegistryMakeMethodsToComponentFactoryRector::class => [
             __DIR__ . '/../../Classes/Controller/AdministrationController.php',
         ],

@@ -5,8 +5,6 @@ php_version: "8.3"
 webserver_type: apache-fpm
 xdebug_enabled: false
 additional_hostnames:
-    - 12.t3api
-    - 12.api.t3api
     - 13.t3api
     - 13.api.t3api
     - 14.t3api

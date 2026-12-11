@@ -8,6 +8,7 @@ use SourceBroker\T3api\Domain\Model\OperationInterface;
 use SourceBroker\T3api\Domain\Model\UploadSettings;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
+use TYPO3\CMS\Core\Resource\Enum\DuplicationBehavior;
 use TYPO3\CMS\Core\Resource\Exception;
 use TYPO3\CMS\Core\Resource\Exception\ExistingTargetFolderException;
 use TYPO3\CMS\Core\Resource\Exception\InsufficientFolderAccessPermissionsException;
@@ -44,10 +45,7 @@ class FileUploadService implements SingletonInterface
 
         $this->verifyFileExtension($uploadSettings, $uploadedFile);
 
-        $conflictMode = $operation->getUploadSettings()->getConflictMode();
-        if (class_exists(\TYPO3\CMS\Core\Resource\Enum\DuplicationBehavior::class)) {
-            $conflictMode = \TYPO3\CMS\Core\Resource\Enum\DuplicationBehavior::from($conflictMode);
-        }
+        $conflictMode = DuplicationBehavior::from($operation->getUploadSettings()->getConflictMode());
 
         $file = $this->getUploadFolder($uploadSettings)
             ->addUploadedFile(

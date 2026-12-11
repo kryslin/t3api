@@ -206,7 +206,7 @@ Examples:
 
 .. important::
 
-   Variables related to a page rendering are **not** available, as an API request does not render any page: ``page``, ``tree``, ``request``, ``site``, ``siteLanguage`` and functions using them (``ip()``, ``site()``, ``siteLanguage()``, ``session()``, ``locale()``, ``getTSFE()``). ``ip()`` throws an exception on TYPO3 v13 and newer because there is no ``request`` variable (on TYPO3 v12 it still works with a deprecation notice). ``getTSFE()`` exists only on TYPO3 v12. If you need such data, add your own variables with an event (see below).
+   Variables related to a page rendering are **not** available, as an API request does not render any page: ``page``, ``tree``, ``request``, ``site``, ``siteLanguage`` and functions using them (``ip()``, ``site()``, ``siteLanguage()``, ``session()``, ``locale()``, ``getTSFE()``). ``ip()`` throws an exception because there is no ``request`` variable. ``getTSFE()`` exists only on TYPO3 v12. If you need such data, add your own variables with an event (see below).
 
 Extending expression language
 ==============================

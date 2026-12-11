@@ -52,7 +52,7 @@ cascade persistence described below, file references with ``uidLocal`` (see :ref
 The collection sent in the request replaces the current one. Extbase does not delete an item removed from the
 collection, it only clears its relation to the parent. To delete removed items, add the Extbase ``Cascade``
 attribute to the property. TYPO3 14 reads Extbase annotations only from PHP attributes, not from doc comments.
-The form below works in TYPO3 12, 13 and 14 (in TYPO3 14 you can use
+The form below works in TYPO3 13 and 14 (in TYPO3 14 you can use
 ``#[\TYPO3\CMS\Extbase\Attribute\ORM\Cascade('remove')]`` instead):
 
 .. code-block:: php

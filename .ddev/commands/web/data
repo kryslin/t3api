@@ -2,7 +2,7 @@
 
 ## Description: [ExtDev] Import/export data and files for extension development.
 ## Usage: data
-## Example: "ddev data import 12", "ddev data export 12"
+## Example: "ddev data import 13", "ddev data export 13"
 
 source .ddev/test/utils.sh
 

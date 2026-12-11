@@ -6,6 +6,7 @@ Changelog
 
 6.0.0
 =====
+- [!!!] Drop support of TYPO3 12.4 and PHP 8.1. Supported versions are TYPO3 13.4 and 14 with PHP 8.2 - 8.5. Hook ``SourceBroker\T3api\Hook\EnrichHashBase`` and middleware ``SourceBroker\T3api\Middleware\T3apiRequestLanguageResolver`` (both used only in TYPO3 12) are removed.
 - [!!!] Remove support of Doctrine annotations. API resources, filters, cascade persistence and serializer metadata are configured only with PHP attributes of namespace ``SourceBroker\T3api\Attribute`` or in YAML, annotations (``@T3api\ApiResource``, ``@T3api\Serializer\Groups`` etc.) are not read anymore. Namespace ``SourceBroker\T3api\Annotation`` is removed. Migrate annotations to attributes with Rector, see :ref:`getting-started_migration-from-annotations`.
 - [!!!] ``doctrine/annotations`` is no longer a dependency of t3api. Requirement of ``jms/serializer`` is raised to ``^3.30``.
 - [!!!] Required values of serializer attributes are constructor arguments: ``Serializer\Groups``, ``Serializer\MaxDepth``, ``Serializer\SerializedName`` and ``Serializer\Type\RecordUri`` can not be created without them, ``Serializer\Type\CurrentFeUser`` takes the class name of the frontend user as string (e.g. ``#[CurrentFeUser(User::class)]``, array ``['value' => ...]`` is not supported). An attribute without required arguments (e.g. ``#[Groups]``) throws ``InvalidArgumentException`` with the class and property or method where it is used. See :ref:`getting-started_attributes`.

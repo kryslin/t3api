@@ -85,12 +85,7 @@ function setup_composer() {
 }
 
 function setup_typo3() {
-    local install_options=()
-    if [ "$VERSION" = "12" ]; then
-        install_options+=(--skip-extension-setup)
-    fi
-
-    $TYPO3_BIN install:setup -n --database-name "$DATABASE" "${install_options[@]}"
+    $TYPO3_BIN install:setup -n --database-name "$DATABASE"
     $TYPO3_BIN configuration:set 'BE/debug' 1
     $TYPO3_BIN configuration:set 'BE/lockSSL' true
     $TYPO3_BIN configuration:set 'FE/debug' 1

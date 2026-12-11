@@ -2,7 +2,7 @@
 
 ## Description: [ExtDev] Run matrix tests for TYPO3_VERSIONS, PHP_VERSIONS and composer "lowest/highest".
 ## Usage: "ci"
-## Example: "ddev ci" or "ddev ci all" or "ddev ci 12 8.3 lowest"
+## Example: "ddev ci" or "ddev ci all" or "ddev ci 13 8.3 lowest"
 
 set -e
 

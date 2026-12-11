@@ -93,19 +93,11 @@ final class StatementQueryBuilderProvider implements SingletonInterface
     }
 
     /**
-     * Stored ORDER BY parts carry their direction (`tx_foo.title DESC`). The direction is passed on
-     * separately: Doctrine DBAL 3 (TYPO3 12) appends `ASC` to an expression added without one.
+     * Stored ORDER BY parts carry their direction (`tx_foo.title DESC`).
      */
     private function addOrderingPart(QueryBuilder $queryBuilder, string $ordering): void
     {
-        $concreteQueryBuilder = $queryBuilder->getConcreteQueryBuilder();
-        if (preg_match('/^(.+)\s+(ASC|DESC)$/i', $ordering, $matches) === 1) {
-            $concreteQueryBuilder->addOrderBy($matches[1], strtoupper($matches[2]));
-
-            return;
-        }
-
-        $concreteQueryBuilder->addOrderBy($ordering);
+        $queryBuilder->getConcreteQueryBuilder()->addOrderBy($ordering);
     }
 
     private function findStatementQueryBuilder(QueryInterface $query): ?QueryBuilder
@@ -197,28 +189,16 @@ final class StatementQueryBuilderProvider implements SingletonInterface
     }
 
     /**
-     * Removes the ORDER BY parts from the builder and returns them. TYPO3 12 (Doctrine DBAL 3) and
-     * TYPO3 13+ (Doctrine DBAL 4) expose them through different methods.
+     * Removes the ORDER BY parts from the builder and returns them.
      *
      * @return string[]
      */
     private function takeOrderings(QueryBuilder $queryBuilder): array
     {
-        if (method_exists($queryBuilder, 'getOrderBy') && method_exists($queryBuilder, 'resetOrderBy')) {
-            $orderings = $queryBuilder->getOrderBy();
-            $queryBuilder->resetOrderBy();
+        $orderings = $queryBuilder->getOrderBy();
+        $queryBuilder->resetOrderBy();
 
-            return $orderings;
-        }
-
-        if (method_exists($queryBuilder, 'getQueryPart') && method_exists($queryBuilder, 'resetQueryPart')) {
-            $orderings = (array)$queryBuilder->getQueryPart('orderBy');
-            $queryBuilder->resetQueryPart('orderBy');
-
-            return $orderings;
-        }
-
-        throw new \LogicException('The QueryBuilder offers no way to read and reset its orderings.', 1790627277407);
+        return $orderings;
     }
 
     private function getTableName(Query $query): string
