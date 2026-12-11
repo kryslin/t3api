@@ -88,12 +88,13 @@ To allow write requests from another origin (e.g. frontend application on a diff
 ``allowOrigin``. Setting ``allowOrigin`` to ``*`` allows write requests from every origin.
 
 The origin check is done by ``SourceBroker\T3api\Processor\OriginValidationProcessor``. If you need to accept
-write requests from any origin without allowing them to read responses, remove the processor in ``ext_localconf.php``
-of your extension:
+write requests from any origin without allowing them to read responses, disable the processor in
+:file:`Configuration/Services.yaml` of your extension:
 
-.. code-block:: php
+.. code-block:: yaml
 
-   unset($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['processors'][\SourceBroker\T3api\Processor\OriginValidationProcessor::class]);
+   SourceBroker\T3api\Processor\OriginValidationProcessor:
+     autoconfigure: false
 
 CORS does not authorize an operation - configure operation access rules separately, see :ref:`security`.
 

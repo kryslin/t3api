@@ -171,6 +171,8 @@ in ``collectionOperations``, ``itemOperations`` and ``attributes``. Both can be 
    use Rector\Php80\ValueObject\AnnotationToAttribute;
    use Rector\Renaming\Rector\Name\RenameClassRector;
    use SourceBroker\T3api\Rector\ApiResourceArrayToObjectsRector;
+   use SourceBroker\T3api\Rector\FilterPropertyOperationParameterRector;
+   use SourceBroker\T3api\Rector\StaticExtensionMethodToInstanceRector;
 
    $classes = [
        'ApiResource', 'ApiFilter', 'ORM\Cascade',
@@ -194,7 +196,11 @@ in ``collectionOperations``, ``itemOperations`` and ``attributes``. Both can be 
            array_map(static fn(string $class): string => 'SourceBroker\T3api\Annotation\\' . $class, $classes),
            array_map(static fn(string $class): string => 'SourceBroker\T3api\Attribute\\' . $class, $classes)
        ))
-       ->withRules([ApiResourceArrayToObjectsRector::class]);
+       ->withRules([
+           ApiResourceArrayToObjectsRector::class,
+           FilterPropertyOperationParameterRector::class,
+           StaticExtensionMethodToInstanceRector::class,
+       ]);
 
 Example result:
 
@@ -259,6 +265,45 @@ Notes:
   ``items_per_page_parameter_name``        ``itemsPerPageParameterName``
   ``page_parameter_name``                  ``pageParameterName``
   ======================================== ===============================
+
+.. _getting-started_migration-extension-points:
+
+Upgrading from 5.x - operation handlers, processors, filters and serializer
+---------------------------------------------------------------------------
+
+t3api 6.0 finds operation handlers, processors, API resource path providers, filters and serializer handlers,
+subscribers and object constructors in the dependency injection container instead of lists in
+``$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']``. They have to be services of the extension, see
+:ref:`operations_customizing-operation-handler_services`. Remove the entries from ``ext_localconf.php`` and register
+the classes as follows - an entry left in one of these lists stops API requests with an exception naming the class:
+
+================================== =========================================================================================
+t3api 5.x (``ext_localconf.php``)  t3api 6.0
+================================== =========================================================================================
+``operationHandlers``              implement ``OperationHandlerInterface``, priority with ``#[AsTaggedItem(priority: ...)]``
+                                   (``Symfony\Component\DependencyInjection\Attribute\AsTaggedItem``)
+``processors``                     implement ``ProcessorInterface``, priority with ``#[AsTaggedItem(priority: ...)]``
+``apiResourcePathProviders``       implement ``ApiResourcePathProvider``
+``serializerHandlers``             ``#[AsSerializerHandler]`` (``SourceBroker\T3api\Attribute``)
+``serializerSubscribers``          ``#[AsSerializerSubscriber]``
+``serializerObjectConstructors``   ``#[AsSerializerObjectConstructor(priority: ...)]``
+================================== =========================================================================================
+
+To disable a built-in class (before: ``unset()`` in the list), define it in :file:`Configuration/Services.yaml` of
+your extension with ``autoconfigure: false``. To enable the optional ``ResourceTypeSubscriber``, see
+:ref:`serialization_subscribers_resource_type_subscriber`.
+
+Rector rules ``FilterPropertyOperationParameterRector`` and ``StaticExtensionMethodToInstanceRector`` (part of the
+configuration above) migrate the code of these classes:
+
+- ``filterProperty()`` of filters gets the ``CollectionOperation $operation`` parameter, also passed to
+  ``parent::filterProperty()``, see :ref:`filtering_custom-filters`.
+- ``supports()`` of operation handlers and ``getOpenApiParameters()`` of filters are not static anymore. Calls like
+  ``MyHandler::supports(...)`` in other code are not migrated.
+
+Classes which extend classes or call methods of t3api changed in 6.0 (constructors of ``Bootstrap``,
+``SerializerService``, ``CommonRepository`` and others, ``CommonRepository::findFiltered()``) are listed in the
+:ref:`changelog`.
 
 .. admonition:: Real examples. Run "ddev restart && ddev ci 14" and try those links below.
 

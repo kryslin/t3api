@@ -5,13 +5,15 @@ Api Resource Path
 
 By default t3api will search for API Resource classes in
 :folder:`Classes/Domain/Model/*.php` of currently loaded extensions. This behaviour
-is defined in :class:`LoadedExtensionsDomainModelApiResourcePathProvider`
-and registered in :file:`ext_localconf.php` like this:
+is defined in :class:`LoadedExtensionsDomainModelApiResourcePathProvider`.
 
-.. code-block:: php
+To add more paths, create a provider implementing ``\SourceBroker\T3api\Provider\ApiResourcePath\ApiResourcePathProvider``.
+It is registered automatically, when it is a service of your extension (see
+:ref:`operations_customizing-operation-handler_services`).
 
-      $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['apiResourcePathProviders'] = [
-            \SourceBroker\T3api\Provider\ApiResourcePath\LoadedExtensionsDomainModelApiResourcePathProvider::class,
-        ];
+To replace the built-in provider, disable it in :file:`Configuration/Services.yaml` of your extension:
 
-The same way you can add your own providers (implementing ``\SourceBroker\T3api\Provider\ApiResourcePath\ApiResourcePathProvider``) for additional paths.
+.. code-block:: yaml
+
+   SourceBroker\T3api\Provider\ApiResourcePath\LoadedExtensionsDomainModelApiResourcePathProvider:
+     autoconfigure: false

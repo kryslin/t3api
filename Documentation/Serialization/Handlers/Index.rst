@@ -240,9 +240,11 @@ Custom handler is a class implementing JMS ``\JMS\Serializer\Handler\Subscribing
 
    use JMS\Serializer\SerializationContext;
    use JMS\Serializer\Visitor\SerializationVisitorInterface;
+   use SourceBroker\T3api\Attribute\AsSerializerHandler;
    use SourceBroker\T3api\Serializer\Handler\AbstractHandler;
    use SourceBroker\T3api\Serializer\Handler\SerializeHandlerInterface;
 
+   #[AsSerializerHandler]
    class PriceHandler extends AbstractHandler implements SerializeHandlerInterface
    {
        public const TYPE = 'Price';
@@ -261,12 +263,11 @@ Custom handler is a class implementing JMS ``\JMS\Serializer\Handler\Subscribing
        }
    }
 
-Register the handler in ``ext_localconf.php``. Handlers are created with ``GeneralUtility::makeInstance()``, so constructor dependency injection works if the class is public in ``Services.yaml``.
-
-.. code-block:: php
-
-   $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['serializerHandlers'][]
-       = \Vendor\Extension\Serializer\Handler\PriceHandler::class;
+The ``#[AsSerializerHandler]`` attribute registers the handler in the serializer of t3api, when the class is a service of
+your extension (see :ref:`operations_customizing-operation-handler_services`), so constructor dependency injection
+works. Handlers are registered in the order of their ``priority`` (higher first). When two handlers support the same
+type, the one registered later is used, so a handler with the default priority ``0`` overrides built-in handlers
+(priorities ``90`` to ``10``).
 
 And use the type in YAML metadata:
 

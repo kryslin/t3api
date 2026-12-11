@@ -6,12 +6,13 @@ Custom filters
 
 It is super easy to create custom filters which will match your specific requirements.
 Custom filters have to implement interface ``\SourceBroker\T3api\Filter\FilterInterface`` and contain one public method ``filterProperty``.
-Method ``filterProperty`` accepts 4 arguments:
+Method ``filterProperty`` accepts 5 arguments:
 
 - $property (``string``) - Name of the property to filter by.
 - $values (``mixed``) - Values passed in request.
 - $query (``TYPO3\CMS\Extbase\Persistence\QueryInterface``) - Instance of Extbase's query.
 - $apiFilter (``SourceBroker\T3api\Domain\Model\ApiFilter``) - Instance of T3api's filter.
+- $operation (``SourceBroker\T3api\Domain\Model\CollectionOperation``) - The collection operation being served, so the filter can act per endpoint (path, resource, settings).
 
 .. important::
     Method ``filterProperty`` has to return ``null`` or instance of ``TYPO3\CMS\Extbase\Persistence\Generic\Qom\ConstraintInterface``.
@@ -31,14 +32,20 @@ Example implementation of custom filter may looks as follows:
    namespace Vendor\Extension\Filter;
 
    use SourceBroker\T3api\Domain\Model\ApiFilter;
+   use SourceBroker\T3api\Domain\Model\CollectionOperation;
    use SourceBroker\T3api\Filter\FilterInterface;
    use TYPO3\CMS\Extbase\Persistence\Generic\Qom\ConstraintInterface;
    use TYPO3\CMS\Extbase\Persistence\QueryInterface;
 
    class MyCustomFilter implements FilterInterface
    {
-       public function filterProperty(string $property, $values, QueryInterface $query, ApiFilter $apiFilter): ?ConstraintInterface
-       {
+       public function filterProperty(
+           string $property,
+           mixed $values,
+           QueryInterface $query,
+           ApiFilter $apiFilter,
+           CollectionOperation $operation
+       ): ?ConstraintInterface {
            return $query->equals($property, $values);
        }
    }
@@ -51,20 +58,26 @@ It may be useful, but not required, to extend class ``\SourceBroker\T3api\Filter
    namespace Vendor\Extension\Filter;
 
    use SourceBroker\T3api\Domain\Model\ApiFilter;
+   use SourceBroker\T3api\Domain\Model\CollectionOperation;
    use SourceBroker\T3api\Filter\AbstractFilter;
    use TYPO3\CMS\Extbase\Persistence\Generic\Qom\ConstraintInterface;
    use TYPO3\CMS\Extbase\Persistence\QueryInterface;
 
    class MyCustomFilter extends AbstractFilter
    {
-       public function filterProperty(string $property, $values, QueryInterface $query, ApiFilter $apiFilter): ?ConstraintInterface
-       {
+       public function filterProperty(
+           string $property,
+           mixed $values,
+           QueryInterface $query,
+           ApiFilter $apiFilter,
+           CollectionOperation $operation
+       ): ?ConstraintInterface {
            // ...
        }
    }
 
 .. note::
-    Instance of your custom filter is created with ``GeneralUtility::makeInstance()``, so constructor injection works if the filter is a public service (``public: true`` in ``Configuration/Services.yaml``). Filters are shared instances - do not keep request specific state in them, or reset it after use.
+    Filters which are services of your extension (see :ref:`operations_customizing-operation-handler_services`) are taken from the dependency injection container, so constructor injection works. Other filter classes are created with ``GeneralUtility::makeInstance()``. Filters are shared instances - do not keep request specific state in them, or reset it after use.
 
 .. _filtering_custom-filters_query-modifiers:
 
@@ -125,8 +138,13 @@ Example of a filter keeping records whose title is not longer than the requested
    {
        private int $maxTitleLength = 0;
 
-       public function filterProperty(string $property, $values, QueryInterface $query, ApiFilter $apiFilter): ?ConstraintInterface
-       {
+       public function filterProperty(
+           string $property,
+           mixed $values,
+           QueryInterface $query,
+           ApiFilter $apiFilter,
+           CollectionOperation $operation
+       ): ?ConstraintInterface {
            $this->maxTitleLength = (int)(is_array($values) ? reset($values) : $values);
 
            return null;

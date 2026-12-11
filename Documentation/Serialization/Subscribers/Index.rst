@@ -11,13 +11,23 @@ the serialization/deserialization process. For example, you might use a subscrib
 to change the serialized representation of certain types of objects, or to perform
 some custom logic before an object is serialized.
 
-Subscribers are registered in :php:`$GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['serializerSubscribers']`.
-Each of them has to implement ``\JMS\Serializer\EventDispatcher\EventSubscriberInterface``.
-To add your own subscriber add it in :file:`ext_localconf.php` of your extension:
+Each subscriber has to implement ``\JMS\Serializer\EventDispatcher\EventSubscriberInterface``.
+To add your own subscriber, mark it with ``#[AsSerializerSubscriber]`` and make it a service of your extension (see
+:ref:`operations_customizing-operation-handler_services`):
 
 .. code-block:: php
 
-  $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['serializerSubscribers'][] = \Vendor\Extension\Serializer\Subscriber\MySubscriber::class;
+  use JMS\Serializer\EventDispatcher\EventSubscriberInterface;
+  use SourceBroker\T3api\Attribute\AsSerializerSubscriber;
+
+  #[AsSerializerSubscriber]
+  class MySubscriber implements EventSubscriberInterface
+  {
+      // ...
+  }
+
+Subscribers of the same event are called in the order of their ``priority`` (higher first, default ``0``). Built-in
+subscribers have priorities from ``70`` (``GenerateMetadataSubscriber``) to ``10`` (``FileTokenSubscriber``).
 
 Here is a list of built-in T3api subscribers.
 
@@ -92,11 +102,12 @@ This subscriber listens to the ``POST_SERIALIZE`` event. It adds the resource ty
 to the serialized object if the object is an instance of ``AbstractDomainObject``.
 Value is the fully qualified class name, e.g. :php:`SourceBroker\\T3apinews\\Domain\\Model\\News`. Adding
 ``@type`` is not activated by default as it can take a lot of space in the response.
-To activate it add in your local extension :file:`ext_localconf.php`:
+To activate it add in :file:`Configuration/Services.yaml` of your extension:
 
-.. code-block:: php
+.. code-block:: yaml
 
-  $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['serializerSubscribers'][] = \SourceBroker\T3api\Serializer\Subscriber\ResourceTypeSubscriber::class;
+  SourceBroker\T3api\Serializer\Subscriber\ResourceTypeSubscriber:
+    tags: ['t3api.serializer_subscriber']
 
 .. _serialization_subscribers_throwable_subscriber:
 

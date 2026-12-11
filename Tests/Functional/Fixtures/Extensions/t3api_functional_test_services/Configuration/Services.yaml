@@ -1,0 +1,12 @@
+# Customizations of built-in services of t3api, as described in the documentation
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    public: false
+
+  SourceBroker\T3api\Serializer\Subscriber\ResourceTypeSubscriber:
+    tags: ['t3api.serializer_subscriber']
+
+  SourceBroker\T3api\Processor\OriginValidationProcessor:
+    autoconfigure: false

@@ -1,0 +1,17 @@
+{
+    "name": "t3api/functional-test-services",
+    "type": "typo3-cms-extension",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "typo3/cms-core": "*"
+    },
+    "extra": {
+        "typo3/cms": {
+            "Package": {
+                "providesPackages": {}
+            },
+            "extension-key": "t3api_functional_test_services",
+            "version": "1.0.0"
+        }
+    }
+}

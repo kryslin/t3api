@@ -27,12 +27,7 @@ Firstly let's register an endpoint as we do for any *CRUD* operation.
    {
    }
 
-Now let's register our operation handler inside `ext_localconf.php` and create a handler class. :ref:`Here you can read more about implementing your own operation handlers <operations_customizing-operation-handler>`.
-
-.. code-block:: php
-   :caption: EXT:users/ext_localconf.php
-
-   $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['operationHandlers'][\Vendor\Users\OperationHandler\GetCurrentUserOperationHandler::class] = 500;
+Now let's create an operation handler class. It is registered automatically as a service of the extension, the priority is set with ``#[AsTaggedItem]``. :ref:`Here you can read more about implementing your own operation handlers <operations_customizing-operation-handler>`.
 
 .. code-block:: php
    :caption: EXT:users/Classes/OperationHandler/GetCurrentUserOperationHandler.php
@@ -45,14 +40,16 @@ Now let's register our operation handler inside `ext_localconf.php` and create a
    use Psr\Http\Message\ResponseInterface;
    use SourceBroker\T3api\Domain\Model\OperationInterface;
    use SourceBroker\T3api\OperationHandler\ItemGetOperationHandler;
+   use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
    use Symfony\Component\HttpFoundation\Request;
    use TYPO3\CMS\Core\Context\Context;
    use TYPO3\CMS\Core\Utility\GeneralUtility;
    use TYPO3\CMS\Extbase\DomainObject\AbstractDomainObject;
 
+   #[AsTaggedItem(priority: 500)]
    class GetCurrentUserOperationHandler extends ItemGetOperationHandler
    {
-       public static function supports(OperationInterface $operation, Request $request): bool
+       public function supports(OperationInterface $operation, Request $request): bool
        {
            return $operation->getApiResource()->getEntity() === User::class && $operation->getKey() === 'get_current';
        }
