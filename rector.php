@@ -33,11 +33,11 @@ use Ssch\TYPO3Rector\Set\Typo3SetList;
  */
 return RectorConfig::configure()
     ->withPaths([
-        __DIR__ . '/../../Classes',
-        __DIR__ . '/../../Configuration',
-        __DIR__ . '/../../Tests',
-        __DIR__ . '/../../ext_emconf.php',
-        __DIR__ . '/../../ext_localconf.php',
+        __DIR__ . '/Classes',
+        __DIR__ . '/Configuration',
+        __DIR__ . '/Tests',
+        __DIR__ . '/ext_emconf.php',
+        __DIR__ . '/ext_localconf.php',
     ])
     ->withSets([
         Typo3SetList::TYPO3_13,
@@ -70,7 +70,12 @@ return RectorConfig::configure()
         // @todo Remove when support for TYPO3 v13 is dropped. Menu::makeMenuItem() is deprecated in v14,
         //  but ComponentFactory does not exist in v13.
         \Ssch\TYPO3Rector\TYPO314\v0\MigrateButtonBarMenuAndMenuRegistryMakeMethodsToComponentFactoryRector::class => [
-            __DIR__ . '/../../Classes/Controller/AdministrationController.php',
+            __DIR__ . '/Classes/Controller/AdministrationController.php',
+        ],
+        // @todo Remove when support for TYPO3 v13 is dropped. BackendInterface::get() has a `string` parameter in v14,
+        //  but not in v13, where the narrower parameter type is a fatal error.
+        \Rector\TypeDeclaration\Rector\ClassMethod\AddParamTypeDeclarationRector::class => [
+            __DIR__ . '/Tests/Functional/Fixtures/ReadCountingCacheBackend.php',
         ],
     ])
-    ->withCache(__DIR__ . '/../../.Build/var/cache/rector');
+    ->withCache(__DIR__ . '/.Build/var/cache/rector');
