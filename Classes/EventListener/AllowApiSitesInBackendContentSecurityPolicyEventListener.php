@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SourceBroker\T3api\EventListener;
 
 use SourceBroker\T3api\Service\SiteService;
+use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Security\ContentSecurityPolicy\Directive;
 use TYPO3\CMS\Core\Security\ContentSecurityPolicy\Event\PolicyMutatedEvent;
 use TYPO3\CMS\Core\Security\ContentSecurityPolicy\Scope;
@@ -18,6 +19,7 @@ use TYPO3\CMS\Core\Site\SiteFinder;
  * Policy (`default-src 'self'`) blocks the request - so the origins of all sites with the t3api
  * route enhancer are allowed as `connect-src` for the t3api backend module.
  */
+#[AsEventListener(identifier: 't3api/AllowApiSitesInBackendContentSecurityPolicyEventListener')]
 class AllowApiSitesInBackendContentSecurityPolicyEventListener
 {
     public function __construct(

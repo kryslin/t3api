@@ -8,7 +8,9 @@ use SourceBroker\T3api\Configuration\Configuration;
 use SourceBroker\T3api\Domain\Model\CollectionOperation;
 use SourceBroker\T3api\Event\AfterCreateContextForOperationEvent;
 use SourceBroker\T3api\Response\HydraCollectionResponse;
+use TYPO3\CMS\Core\Attribute\AsEventListener;
 
+#[AsEventListener(identifier: 't3api/GenerateConfiguratorSnapshotUniqueCodeEventListener')]
 class AddHydraCollectionResponseSerializationGroupEventListener
 {
     public function __invoke(AfterCreateContextForOperationEvent $createContextForOperationEvent): void

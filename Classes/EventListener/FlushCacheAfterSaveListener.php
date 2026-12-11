@@ -6,12 +6,14 @@ namespace SourceBroker\T3api\EventListener;
 
 use SourceBroker\T3api\Event\RecordDeletedEvent;
 use SourceBroker\T3api\Event\RecordUpdatedEvent;
+use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 
 final class FlushCacheAfterSaveListener
 {
     public function __construct(private readonly FrontendInterface $cache) {}
 
+    #[AsEventListener(identifier: 't3api/FlushCacheAfterSaveListenerAfterUpdated')]
     public function afterUpdated(RecordUpdatedEvent $event): void
     {
         $this->cache->flushByTags($this->resolveUpdateTags($event));
@@ -22,6 +24,7 @@ final class FlushCacheAfterSaveListener
      * `<table>--collection` tag covers every collection that contained the record - the same
      * two-tag shape a membership-changing update flushes, see `resolveUpdateTags()`.
      */
+    #[AsEventListener(identifier: 't3api/FlushCacheAfterSaveListenerAfterDeleted')]
     public function afterDeleted(RecordDeletedEvent $event): void
     {
         $this->cache->flushByTags([$event->getTable() . '--collection', $event->getTable() . '_' . $event->getUid()]);

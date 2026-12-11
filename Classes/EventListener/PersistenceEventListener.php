@@ -7,6 +7,7 @@ namespace SourceBroker\T3api\EventListener;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use SourceBroker\T3api\Event\RecordDeletedEvent;
 use SourceBroker\T3api\Event\RecordUpdatedEvent;
+use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Extbase\DomainObject\DomainObjectInterface;
 use TYPO3\CMS\Extbase\Event\Persistence\EntityAddedToPersistenceEvent;
 use TYPO3\CMS\Extbase\Event\Persistence\EntityRemovedFromPersistenceEvent;
@@ -26,16 +27,19 @@ final class PersistenceEventListener
         private readonly EventDispatcherInterface $eventDispatcher
     ) {}
 
+    #[AsEventListener(identifier: 't3api/PersistenceEventListenerEntityAdded')]
     public function entityAdded(EntityAddedToPersistenceEvent $event): void
     {
         $this->dispatchRecordUpdated($event->getObject(), changesCollectionMembership: true);
     }
 
+    #[AsEventListener(identifier: 't3api/PersistenceEventListenerEntityUpdated')]
     public function entityUpdated(EntityUpdatedInPersistenceEvent $event): void
     {
         $this->dispatchRecordUpdated($event->getObject(), changesCollectionMembership: false);
     }
 
+    #[AsEventListener(identifier: 't3api/PersistenceEventListenerEntityRemoved')]
     public function entityRemoved(EntityRemovedFromPersistenceEvent $event): void
     {
         $object = $event->getObject();

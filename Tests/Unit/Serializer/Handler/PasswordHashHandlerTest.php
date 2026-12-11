@@ -16,8 +16,7 @@ use TYPO3\CMS\Core\Crypto\PasswordHashing\PasswordHashFactory;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 /**
- * Real `PasswordHashFactory` is used - it is a `readonly` class since TYPO3 13 and PHPUnit versions
- * used with lowest dependencies can not create test doubles of readonly classes.
+ * Real `PasswordHashFactory` is used to check that passwords are really hashed.
  */
 class PasswordHashHandlerTest extends UnitTestCase
 {

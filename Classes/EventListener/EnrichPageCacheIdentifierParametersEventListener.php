@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SourceBroker\T3api\EventListener;
 
 use SourceBroker\T3api\Service\RouteService;
+use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Frontend\Event\BeforePageCacheIdentifierIsHashedEvent;
 
 /**
@@ -13,6 +14,7 @@ use TYPO3\CMS\Frontend\Event\BeforePageCacheIdentifierIsHashedEvent;
  * 2. Links generated using link handler are not build correctly.
  * 3. Error (Since TYPO3 v13): "Setup array has not been initialized. This happens in cached Frontend scope where full TypoScript is not needed by the system"
  */
+#[AsEventListener(identifier: 't3api/EnrichPageCacheIdentifierParametersEventListener')]
 class EnrichPageCacheIdentifierParametersEventListener
 {
     public function __invoke(BeforePageCacheIdentifierIsHashedEvent $beforePageCacheIdentifierIsHashedEvent): void

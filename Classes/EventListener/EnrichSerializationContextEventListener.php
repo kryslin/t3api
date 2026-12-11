@@ -6,7 +6,9 @@ namespace SourceBroker\T3api\EventListener;
 
 use SourceBroker\T3api\Event\AfterCreateContextForOperationEvent;
 use SourceBroker\T3api\Utility\NormalizedParamsUtility;
+use TYPO3\CMS\Core\Attribute\AsEventListener;
 
+#[AsEventListener(identifier: 't3api/SetStoragePidForSnapshot')]
 class EnrichSerializationContextEventListener
 {
     public function __invoke(AfterCreateContextForOperationEvent $createContextForOperationEvent): void
