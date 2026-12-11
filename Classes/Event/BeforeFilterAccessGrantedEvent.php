@@ -8,7 +8,7 @@ use SourceBroker\T3api\Domain\Model\ApiFilter;
 
 class BeforeFilterAccessGrantedEvent
 {
-    private ApiFilter $filter;
+    private readonly ApiFilter $filter;
 
     private $expressionLanguageVariables;
 

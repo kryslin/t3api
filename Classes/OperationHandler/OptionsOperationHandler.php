@@ -15,7 +15,7 @@ use TYPO3\CMS\Core\Http\Response;
 
 class OptionsOperationHandler extends AbstractOperationHandler
 {
-    private ?CorsService $corsService;
+    private readonly ?CorsService $corsService;
 
     public function __construct(
         SerializerService $serializerService,

@@ -9,9 +9,9 @@ use SourceBroker\T3api\Event\RecordUpdatedEvent;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
 
-final class FlushCacheAfterSaveListener
+final readonly class FlushCacheAfterSaveListener
 {
-    public function __construct(private readonly FrontendInterface $cache) {}
+    public function __construct(private FrontendInterface $cache) {}
 
     #[AsEventListener(identifier: 't3api/FlushCacheAfterSaveListenerAfterUpdated')]
     public function afterUpdated(RecordUpdatedEvent $event): void

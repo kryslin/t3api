@@ -20,11 +20,11 @@ use TYPO3\CMS\Extbase\Persistence\Generic\Mapper\DataMapFactory;
  * graph - even ones with nothing actually written to the database. These three events fire
  * only after a real INSERT/UPDATE/DELETE.
  */
-final class PersistenceEventListener
+final readonly class PersistenceEventListener
 {
     public function __construct(
-        private readonly DataMapFactory $dataMapFactory,
-        private readonly EventDispatcherInterface $eventDispatcher
+        private DataMapFactory $dataMapFactory,
+        private EventDispatcherInterface $eventDispatcher
     ) {}
 
     #[AsEventListener(identifier: 't3api/PersistenceEventListenerEntityAdded')]

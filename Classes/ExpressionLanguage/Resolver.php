@@ -13,8 +13,8 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 class Resolver
 {
-    private ExpressionLanguage $expressionLanguage;
-    private array $expressionLanguageVariables;
+    private readonly ExpressionLanguage $expressionLanguage;
+    private readonly array $expressionLanguageVariables;
 
     public function __construct(string $context, array $variables)
     {

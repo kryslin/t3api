@@ -8,7 +8,7 @@ use SourceBroker\T3api\Domain\Model\OperationInterface;
 
 class BeforeOperationAccessGrantedPostDenormalizeEvent
 {
-    private OperationInterface $operation;
+    private readonly OperationInterface $operation;
 
     private array $expressionLanguageVariables;
 

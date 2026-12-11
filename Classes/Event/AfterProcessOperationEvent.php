@@ -8,7 +8,7 @@ use SourceBroker\T3api\Domain\Model\OperationInterface;
 
 final class AfterProcessOperationEvent
 {
-    private OperationInterface $operation;
+    private readonly OperationInterface $operation;
 
     /**
      * @var mixed

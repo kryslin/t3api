@@ -9,7 +9,7 @@ use TYPO3\CMS\Extbase\DomainObject\AbstractDomainObject;
 
 final class AfterDeserializeOperationEvent
 {
-    private OperationInterface $operation;
+    private readonly OperationInterface $operation;
 
     private object $object;
 

@@ -8,7 +8,7 @@ use SourceBroker\T3api\Domain\Model\OperationInterface;
 
 class BeforeOperationAccessGrantedEvent
 {
-    private OperationInterface $operation;
+    private readonly OperationInterface $operation;
 
     private array $expressionLanguageVariables;
 

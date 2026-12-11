@@ -7,6 +7,8 @@ use PhpParser\Node\Expr\Cast\Double;
 use PhpParser\Node\Expr\Cast\Int_;
 use PhpParser\Node\Expr\Cast\String_;
 use Rector\Config\RectorConfig;
+use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
+use Rector\Php82\Rector\Class_\ReadOnlyClassRector;
 use Rector\Php84\Rector\FuncCall\AddEscapeArgumentRector;
 use Rector\Php84\Rector\Param\ExplicitNullableParamTypeRector;
 use Rector\Php85\Rector\Class_\SleepToSerializeRector;
@@ -44,6 +46,9 @@ return RectorConfig::configure()
         Typo3SetList::TYPO3_14,
     ])
     ->withRules([
+        // readonly properties (PHP 8.1+) and readonly classes (PHP 8.2+)
+        ReadOnlyPropertyRector::class,
+        ReadOnlyClassRector::class,
         // PHP 8.4 deprecations
         ExplicitNullableParamTypeRector::class,
         AddEscapeArgumentRector::class,
