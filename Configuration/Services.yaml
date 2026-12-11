@@ -6,7 +6,10 @@ services:
 
   SourceBroker\T3api\:
     resource: '../Classes/*'
-    exclude: '../Classes/Domain/{Model,Event,Exception}/*'
+    exclude:
+      - '../Classes/Domain/{Model,Event,Exception}/*'
+      # Loaded only by Rector
+      - '../Classes/Rector/*'
 
   # Collection responses (also custom ones) are created with the operation as argument, the service is only a
   # placeholder that lets the container autowire their constructors
