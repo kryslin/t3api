@@ -11,6 +11,7 @@ use Metadata\MetadataFactory;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use SourceBroker\T3api\Serializer\Metadata\AttributeMetadataReader;
+use SourceBroker\T3api\Serializer\Metadata\MetadataReaderCollection;
 use SourceBroker\T3api\Serializer\Metadata\T3apiDriver;
 use SourceBroker\T3api\Serializer\Metadata\YamlMetadataReader;
 use SourceBroker\T3api\Service\ApiConfigurationReader;
@@ -110,7 +111,7 @@ class MetadataFreshnessTest extends UnitTestCase
         ]);
 
         return new T3apiDriver(
-            [$yamlMetadataReader, new AttributeMetadataReader(new ApiConfigurationReader())],
+            new MetadataReaderCollection([$yamlMetadataReader, new AttributeMetadataReader(new ApiConfigurationReader())]),
             new SerializedNameAnnotationStrategy(new IdenticalPropertyNamingStrategy())
         );
     }

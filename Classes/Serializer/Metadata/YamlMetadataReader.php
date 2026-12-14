@@ -39,6 +39,14 @@ class YamlMetadataReader implements MetadataReaderInterface
     }
 
     /**
+     * @return string[] Classes with metadata in YAML files
+     */
+    public function getClassNames(): array
+    {
+        return array_keys($this->getMetadata());
+    }
+
+    /**
      * Files defining metadata of the class and all directories of metadata files, as adding a file changes
      * modification time of its directory.
      *

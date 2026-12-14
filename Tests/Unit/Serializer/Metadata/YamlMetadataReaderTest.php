@@ -103,6 +103,7 @@ class YamlMetadataReaderTest extends UnitTestCase
         );
         self::assertSame(['exclude' => true], $yamlMetadataReader->read(new \ReflectionClass(Category::class)));
         self::assertSame([], $yamlMetadataReader->read(new \ReflectionClass(Address::class)));
+        self::assertSame([Tag::class, Category::class], $yamlMetadataReader->getClassNames());
     }
 
     #[Test]

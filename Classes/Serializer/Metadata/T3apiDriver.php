@@ -24,11 +24,8 @@ final readonly class T3apiDriver implements DriverInterface, FileLocatorInterfac
 {
     protected YamlDriver $yamlDriver;
 
-    /**
-     * @param iterable<MetadataReaderInterface> $metadataReaders Ordered by priority, the highest first
-     */
     public function __construct(
-        protected iterable $metadataReaders,
+        protected MetadataReaderCollection $metadataReaderCollection,
         PropertyNamingStrategyInterface $propertyNamingStrategy,
         ?CompilableExpressionEvaluatorInterface $expressionEvaluator = null
     ) {
@@ -37,12 +34,7 @@ final readonly class T3apiDriver implements DriverInterface, FileLocatorInterfac
 
     public function loadMetadataForClass(\ReflectionClass $class): ?ClassMetadata
     {
-        $metadataOfReaders = [];
-        foreach ($this->metadataReaders as $metadataReader) {
-            $metadataOfReaders[] = $metadataReader->read($class);
-        }
-        // Readers come from the highest priority, so the order is reversed to merge metadata of the highest priority last
-        $metadata = array_replace_recursive([], ...array_reverse($metadataOfReaders));
+        $metadata = $this->metadataReaderCollection->read($class);
 
         $path = YamlMetadataStream::add($class->getName(), Yaml::dump([$class->getName() => $metadata], 99));
         try {
@@ -52,7 +44,7 @@ final readonly class T3apiDriver implements DriverInterface, FileLocatorInterfac
         }
 
         if ($classMetadata !== null) {
-            $classMetadata->fileResources = $this->getFileResources($class);
+            $classMetadata->fileResources = $this->metadataReaderCollection->getResources($class);
         }
 
         return $classMetadata;
@@ -66,18 +58,5 @@ final readonly class T3apiDriver implements DriverInterface, FileLocatorInterfac
         $path = YamlMetadataStream::getPath($class->getName());
 
         return YamlMetadataStream::has($path) ? $path : null;
-    }
-
-    /**
-     * @return string[]
-     */
-    protected function getFileResources(\ReflectionClass $class): array
-    {
-        $resources = [];
-        foreach ($this->metadataReaders as $metadataReader) {
-            $resources[] = $metadataReader->getResources($class);
-        }
-
-        return array_values(array_unique(array_merge(...$resources)));
     }
 }

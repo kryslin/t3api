@@ -22,11 +22,8 @@ use Metadata\Driver\DriverInterface;
  */
 final readonly class T3apiDriverFactory implements DriverFactoryInterface
 {
-    /**
-     * @param iterable<MetadataReaderInterface> $metadataReaders Ordered by priority, the highest first
-     */
     public function __construct(
-        protected iterable $metadataReaders,
+        protected MetadataReaderCollection $metadataReaderCollection,
         protected PropertyNamingStrategyInterface $propertyNamingStrategy,
         protected ?CompilableExpressionEvaluatorInterface $expressionEvaluator = null
     ) {}
@@ -37,7 +34,7 @@ final readonly class T3apiDriverFactory implements DriverFactoryInterface
     public function createDriver(array $metadataDirs, ?Reader $annotationReader = null): DriverInterface
     {
         $driver = new T3apiDriver(
-            $this->metadataReaders,
+            $this->metadataReaderCollection,
             $this->propertyNamingStrategy,
             $this->expressionEvaluator
         );

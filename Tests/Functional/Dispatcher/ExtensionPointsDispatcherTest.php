@@ -159,7 +159,11 @@ class ExtensionPointsDispatcherTest extends AbstractDispatcherTestCase
     {
         self::assertSame(
             [YamlMetadataReader::class, AuthorMetadataReader::class, AttributeMetadataReader::class],
-            $this->getClasses($this->get(SerializerService::class), 'metadataReaders')
+            $this->getClasses(
+                (new \ReflectionProperty(SerializerService::class, 'metadataReaderCollection'))
+                    ->getValue($this->get(SerializerService::class)),
+                'metadataReaders'
+            )
         );
     }
 

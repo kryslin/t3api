@@ -89,6 +89,17 @@ class ApiResourceRepository
     }
 
     /**
+     * Domain models which can be API resources (found by API resource path providers and YAML configuration). Resources
+     * are not built, so no site is needed.
+     *
+     * @return class-string[]
+     */
+    public function getDomainModelClassNames(): array
+    {
+        return iterator_to_array($this->getAllDomainModels(), false);
+    }
+
+    /**
      * @return iterable<string>
      */
     protected function getAllDomainModels(): iterable

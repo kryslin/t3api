@@ -26,7 +26,7 @@ use SourceBroker\T3api\Serializer\Construction\ObjectConstructorChain;
 use SourceBroker\T3api\Serializer\ContextBuilder\DeserializationContextBuilder;
 use SourceBroker\T3api\Serializer\ContextBuilder\SerializationContextBuilder;
 use SourceBroker\T3api\Serializer\Metadata\MetadataCache;
-use SourceBroker\T3api\Serializer\Metadata\MetadataReaderInterface;
+use SourceBroker\T3api\Serializer\Metadata\MetadataReaderCollection;
 use SourceBroker\T3api\Serializer\Metadata\T3apiDriverFactory;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use TYPO3\CMS\Core\Cache\CacheManager;
@@ -43,7 +43,6 @@ class SerializerService implements SingletonInterface
     /**
      * @param iterable<SubscribingHandlerInterface> $handlers
      * @param iterable<EventSubscriberInterface> $subscribers
-     * @param iterable<MetadataReaderInterface> $metadataReaders
      */
     public function __construct(
         protected readonly SerializationContextBuilder $serializationContextBuilder,
@@ -53,8 +52,7 @@ class SerializerService implements SingletonInterface
         protected readonly iterable $handlers,
         #[AutowireIterator(AsSerializerSubscriber::TAG_NAME)]
         protected readonly iterable $subscribers,
-        #[AutowireIterator(MetadataReaderInterface::TAG_NAME)]
-        protected readonly iterable $metadataReaders
+        protected readonly MetadataReaderCollection $metadataReaderCollection
     ) {}
 
     public static function getMetadataCache(): MetadataCache
@@ -159,7 +157,7 @@ class SerializerService implements SingletonInterface
     protected function getDriverFactory(): DriverFactoryInterface
     {
         return new T3apiDriverFactory(
-            $this->metadataReaders,
+            $this->metadataReaderCollection,
             $this->getPropertyNamingStrategy(),
             self::getExpressionEvaluator()
         );
