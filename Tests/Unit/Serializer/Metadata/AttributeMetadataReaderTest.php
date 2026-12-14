@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace SourceBroker\T3api\Tests\Unit\Service;
+namespace SourceBroker\T3api\Tests\Unit\Serializer\Metadata;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -10,8 +10,8 @@ use SourceBroker\T3api\Attribute\Serializer\Groups;
 use SourceBroker\T3api\Attribute\Serializer\MaxDepth;
 use SourceBroker\T3api\Attribute\Serializer\Type\Image;
 use SourceBroker\T3api\Attribute\Serializer\Type\RecordUri;
+use SourceBroker\T3api\Serializer\Metadata\AttributeMetadataReader;
 use SourceBroker\T3api\Service\ApiConfigurationReader;
-use SourceBroker\T3api\Service\SerializerMetadataService;
 use SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\Address;
 use SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\Category;
 use SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\Company;
@@ -26,7 +26,7 @@ use SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\Tag;
 use Symfony\Component\PropertyInfo\Type;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
-class SerializerMetadataServiceTest extends UnitTestCase
+class AttributeMetadataReaderTest extends UnitTestCase
 {
     public static function getPropertyMetadataFromConfigurationsReturnsCorrectValueDataProvider(): array
     {
@@ -96,19 +96,19 @@ class SerializerMetadataServiceTest extends UnitTestCase
      */
     #[DataProvider('getPropertyMetadataFromConfigurationsReturnsCorrectValueDataProvider')]
     #[Test]
-    public static function getPropertyMetadataFromConfigurationsReturnsCorrectValue(
+    public function getPropertyMetadataFromConfigurationsReturnsCorrectValue(
         callable $configurations,
         array $expectedResult
     ): void {
         self::assertEqualsCanonicalizing(
             $expectedResult,
-            self::callProtectedMethod('getPropertyMetadataFromConfigurations', [$configurations()])
+            $this->callProtectedMethod('getPropertyMetadataFromConfigurations', [$configurations()])
         );
     }
 
     public static function stringifyPropertyTypeReturnsCorrectValueDataProvider(): array
     {
-        $dateTimeFormat = PHP_VERSION_ID >= 70300 ? \DateTimeInterface::RFC3339_EXTENDED : 'Y-m-d\TH:i:s.uP';
+        $dateTimeFormat = \DateTimeInterface::RFC3339_EXTENDED;
 
         return [
             'DateTime' => [
@@ -180,17 +180,17 @@ class SerializerMetadataServiceTest extends UnitTestCase
      */
     #[DataProvider('stringifyPropertyTypeReturnsCorrectValueDataProvider')]
     #[Test]
-    public static function stringifyPropertyTypeReturnsCorrectValue(Type $type, string $expectedType): void
+    public function stringifyPropertyTypeReturnsCorrectValue(Type $type, string $expectedType): void
     {
         self::assertEquals(
             $expectedType,
-            self::callProtectedMethod('stringifyPropertyType', [$type])
+            $this->callProtectedMethod('stringifyPropertyType', [$type])
         );
     }
 
     public static function getPropertiesReturnsCorrectValueDataProvider(): array
     {
-        $dateTimeFormat = PHP_VERSION_ID >= 70300 ? \DateTimeInterface::RFC3339_EXTENDED : 'Y-m-d\TH:i:s.uP';
+        $dateTimeFormat = \DateTimeInterface::RFC3339_EXTENDED;
 
         return [
             Person::class => [
@@ -323,16 +323,13 @@ class SerializerMetadataServiceTest extends UnitTestCase
      */
     #[DataProvider('getPropertiesReturnsCorrectValueDataProvider')]
     #[Test]
-    public static function getPropertiesReturnsCorrectValue(string $className, mixed $expectedType): void
+    public function getPropertiesReturnsCorrectValue(string $className, mixed $expectedType): void
     {
         self::assertEquals(
             $expectedType,
-            self::callProtectedMethod(
+            $this->callProtectedMethod(
                 'getProperties',
-                [
-                    new \ReflectionClass($className),
-                    new ApiConfigurationReader(),
-                ]
+                [new \ReflectionClass($className)]
             )
         );
     }
@@ -432,16 +429,13 @@ class SerializerMetadataServiceTest extends UnitTestCase
      */
     #[DataProvider('getVirtualPropertiesReturnsCorrectValueDataProvider')]
     #[Test]
-    public static function getVirtualPropertiesReturnsCorrectValue(string $className, mixed $expectedType): void
+    public function getVirtualPropertiesReturnsCorrectValue(string $className, mixed $expectedType): void
     {
         self::assertEquals(
             $expectedType,
-            self::callProtectedMethod(
+            $this->callProtectedMethod(
                 'getVirtualProperties',
-                [
-                    new \ReflectionClass($className),
-                    new ApiConfigurationReader(),
-                ]
+                [new \ReflectionClass($className)]
             )
         );
     }
@@ -449,7 +443,7 @@ class SerializerMetadataServiceTest extends UnitTestCase
     #[Test]
     public function metadataIsReadFromAttributes(): void
     {
-        $attributeMetadata = self::callProtectedMethod('getForClass', [new \ReflectionClass(SerializerAttributeBook::class)]);
+        $attributeMetadata = $this->createReader()->read(new \ReflectionClass(SerializerAttributeBook::class));
 
         self::assertSame(
             [
@@ -489,7 +483,7 @@ class SerializerMetadataServiceTest extends UnitTestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage($expectedMessage);
 
-        self::callProtectedMethod('getForClass', [new \ReflectionClass($className)]);
+        $this->createReader()->read(new \ReflectionClass($className));
     }
 
     #[Test]
@@ -497,21 +491,21 @@ class SerializerMetadataServiceTest extends UnitTestCase
     {
         self::assertSame(
             [],
-            self::callProtectedMethod('getForClass', [new \ReflectionClass(EmptyGroupsBook::class)])['properties']['title']['groups']
+            $this->createReader()->read(new \ReflectionClass(EmptyGroupsBook::class))['properties']['title']['groups']
         );
+    }
+
+    private function createReader(): AttributeMetadataReader
+    {
+        return new AttributeMetadataReader(new ApiConfigurationReader());
     }
 
     /**
      * @throws \ReflectionException
      */
-    protected static function callProtectedMethod(
-        string $methodName,
-        array $arguments = [],
-        object|null $object = null
-    ): mixed {
-        $serializerMetadataServiceReflection = new \ReflectionClass(SerializerMetadataService::class);
-        $method = $serializerMetadataServiceReflection->getMethod($methodName);
-
-        return $method->invokeArgs($object ? $object : null, $arguments);
+    private function callProtectedMethod(string $methodName, array $arguments = []): mixed
+    {
+        return (new \ReflectionMethod(AttributeMetadataReader::class, $methodName))
+            ->invokeArgs($this->createReader(), $arguments);
     }
 }

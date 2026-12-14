@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace SourceBroker\T3api\Tests\Unit\Service;
+namespace SourceBroker\T3api\Tests\Unit\Serializer\Metadata;
 
 use PHPUnit\Framework\Attributes\Test;
-use SourceBroker\T3api\Service\SerializerMetadataService;
+use SourceBroker\T3api\Serializer\Metadata\YamlMetadataReader;
 use TYPO3\CMS\Core\Package\PackageInterface;
 use TYPO3\CMS\Core\Package\PackageManager;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
-class SerializerMetadataFilesTest extends UnitTestCase
+class YamlMetadataReaderTest extends UnitTestCase
 {
     private string $extensionPath;
 
@@ -87,8 +87,65 @@ class SerializerMetadataFilesTest extends UnitTestCase
         );
     }
 
+    #[Test]
+    public function metadataOfClassIsMergedFromAllFiles(): void
+    {
+        $this->registerMetadata();
+
+        $yamlMetadataReader = new YamlMetadataReader();
+
+        self::assertSame(
+            ['properties' => ['title' => ['groups' => ['api'], 'serialized_name' => 'heading']]],
+            $yamlMetadataReader->read('Vendor\\Foo')
+        );
+        self::assertSame(['exclude' => true], $yamlMetadataReader->read('Vendor\\Bar'));
+        self::assertSame([], $yamlMetadataReader->read('Vendor\\Baz'));
+    }
+
+    #[Test]
+    public function resourcesContainFilesOfClassAndAllDirectories(): void
+    {
+        $this->registerMetadata();
+        GeneralUtility::mkdir_deep($this->extensionPath . 'Resources/Private/Empty/');
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['serializerMetadataDirs'][] = $this->extensionPath . 'Resources/Private/Empty/';
+
+        $yamlMetadataReader = new YamlMetadataReader();
+        $directories = [
+            $this->extensionPath . 'Resources/Private/Serializer',
+            $this->extensionPath . 'Resources/Private/Empty',
+            $this->extensionPath . 'Configuration/T3api/Serialization',
+        ];
+
+        self::assertSame(
+            array_merge(
+                [
+                    $this->extensionPath . 'Resources/Private/Serializer/c.yml',
+                    $this->extensionPath . 'Configuration/T3api/Serialization/a.yaml',
+                ],
+                $directories
+            ),
+            $yamlMetadataReader->getResources('Vendor\\Foo')
+        );
+        self::assertSame($directories, $yamlMetadataReader->getResources('Vendor\\Baz'));
+    }
+
+    private function registerMetadata(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['t3api']['serializerMetadataDirs'] = [
+            $this->extensionPath . 'Resources/Private/Serializer',
+        ];
+        file_put_contents(
+            $this->extensionPath . 'Resources/Private/Serializer/c.yml',
+            "Vendor\\Foo:\n  properties:\n    title:\n      groups: [api]\n      serialized_name: name\n"
+        );
+        file_put_contents(
+            $this->extensionPath . 'Configuration/T3api/Serialization/a.yaml',
+            "Vendor\\Foo:\n  properties:\n    title:\n      serialized_name: heading\nVendor\\Bar:\n  exclude: true\n"
+        );
+    }
+
     private function getMetadataFiles(): array
     {
-        return (new \ReflectionMethod(SerializerMetadataService::class, 'getMetadataFiles'))->invoke(null);
+        return (new \ReflectionMethod(YamlMetadataReader::class, 'getMetadataFiles'))->invoke(new YamlMetadataReader());
     }
 }

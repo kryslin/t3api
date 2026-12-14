@@ -366,7 +366,6 @@ class OpenApiBuilder
         $properties = [];
 
         try {
-            SerializerMetadataService::generateAutoloadForClass($class);
             $metadata = self::getMetadataFactory()->getMetadataForClass($class);
 
             if ($metadata === null) {
@@ -493,7 +492,6 @@ class OpenApiBuilder
             Schema::string('fileToken')->description('Token returned for the file by the API (e.g. upload response) - required with `uidLocal`'),
         ];
 
-        SerializerMetadataService::generateAutoloadForClass($type);
         $metadata = self::getMetadataFactory()->getMetadataForClass($type);
         /** @var PropertyMetadata $propertyMetadata */
         foreach ($metadata?->propertyMetadata ?? [] as $propertyMetadata) {

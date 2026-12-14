@@ -35,7 +35,6 @@ use SourceBroker\T3api\Serializer\Subscriber\CacheTagSubscriber;
 use SourceBroker\T3api\Serializer\Subscriber\CurrentFeUserSubscriber;
 use SourceBroker\T3api\Serializer\Subscriber\FileReferenceSubscriber;
 use SourceBroker\T3api\Serializer\Subscriber\FileTokenSubscriber;
-use SourceBroker\T3api\Serializer\Subscriber\GenerateMetadataSubscriber;
 use SourceBroker\T3api\Serializer\Subscriber\ThrowableSubscriber;
 use SourceBroker\T3api\Service\SerializerService;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
@@ -127,7 +126,6 @@ class ExtensionPointsDispatcherTest extends AbstractDispatcherTestCase
     {
         self::assertSame(
             [
-                GenerateMetadataSubscriber::class,
                 FileReferenceSubscriber::class,
                 AbstractEntitySubscriber::class,
                 ThrowableSubscriber::class,

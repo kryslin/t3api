@@ -342,6 +342,21 @@ class InlineRelationAssignmentDispatcherTest extends AbstractDispatcherTestCase
     }
 
     #[Test]
+    public function cascadeUpdateKeepsPropertiesMissingInRequestBody(): void
+    {
+        $response = $this->dispatch('PATCH', '/_api/recipes/1', [
+            'steps' => [['uid' => 1]],
+            'category' => ['uid' => 1],
+            'tags' => [['uid' => 1]],
+        ]);
+
+        self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
+        self::assertSame('Step of first recipe', $this->fetchTitle(self::STEP_TABLE, 1));
+        self::assertSame('Related', $this->fetchTitle(self::CATEGORY_TABLE, 1));
+        self::assertSame('Related', $this->fetchTitle(self::TAG_TABLE, 1));
+    }
+
+    #[Test]
     public function recordWithZeroUidIsCreated(): void
     {
         $response = $this->dispatch('PATCH', '/_api/recipes/1', ['steps' => [1, ['uid' => 0, 'title' => 'New step']]]);

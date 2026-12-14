@@ -16,7 +16,7 @@ parameters:
     # Signature of JMS `DriverFactoryInterface`, package doctrine/annotations is optional
     -
       message: "#has invalid type Doctrine\\\\Common\\\\Annotations\\\\Reader#"
-      path: Classes/Serializer/Metadata/WithoutDefaultValuesDriverFactory.php
+      path: Classes/Serializer/Metadata/T3apiDriverFactory.php
       reportUnmatched: false
 
     # Fixtures of attributes without required arguments
