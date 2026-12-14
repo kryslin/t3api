@@ -25,3 +25,13 @@ Integration and manual testing installation
 * You can install it manually using command :ref:`development_commands_list_ddev_install`
 * It is installed automatically while using command :ref:`development_commands_list_ddev_ci`
 * There can be multiple TYPO3 versions integrations installations at one time each under different url.
+* Event listeners of the local extension ``site`` can dump data of t3api events to HTML files in
+  :directory:`/.test/[TYPO3_VERSION]/public/logs`. It is disabled by default, because it makes requests
+  slower (up to a second for collections) and writes up to 20 MB per request. To enable it locally,
+  copy :file:`.ddev/config.local.yaml.example` to :file:`.ddev/config.local.yaml` (ignored by git)
+  and run :bash:`ddev restart`:
+
+  .. code-block:: yaml
+
+     web_environment:
+       - T3API_TEST_EVENT_LOGS=1

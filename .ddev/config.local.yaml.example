@@ -1,0 +1,9 @@
+# Local DDEV settings. Copy to .ddev/config.local.yaml (ignored by git), adjust and run `ddev restart`.
+
+# Uncomment to use another PHP version than in config.yaml, e.g. TYPO3 14 needs PHP 8.4.1 or higher.
+#php_version: "8.5"
+
+web_environment:
+  # Dump data of t3api events to .test/<version>/public/logs (test extension "site"). Slows down requests
+  # and writes up to 20 MB per request, so it is disabled by default.
+  - T3API_TEST_EVENT_LOGS=1

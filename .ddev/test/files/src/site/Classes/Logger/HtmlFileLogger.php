@@ -12,19 +12,25 @@ use TYPO3\CMS\Extbase\Utility\DebuggerUtility;
 class HtmlFileLogger extends AbstractLogger
 {
     private const LOGS_DIRECTORY = 'logs';
+    // Logging is off by default, set to 1 (e.g. in .ddev/config.local.yaml) to enable it
+    private const ENABLE_ENV_VARIABLE = 'T3API_TEST_EVENT_LOGS';
     private static int $logCalls = 0;
     private static ?string $logPath;
 
     public function __construct()
     {
         self::$logPath = self::$logPath ?? Environment::getPublicPath() . '/' . self::LOGS_DIRECTORY;
-        if (!is_dir(self::$logPath)) {
+        if (self::isEnabled() && !is_dir(self::$logPath)) {
             GeneralUtility::mkdir_deep(self::$logPath);
         }
     }
 
     public function log($level, Stringable|string $message, array $context = []): void
     {
+        if (!self::isEnabled()) {
+            return;
+        }
+
         self::$logCalls++;
         $logEntry = '<h3><strong>Message:</strong></h3>';
         $logEntry .= '<p>' . $message . '</p>';
@@ -53,6 +59,11 @@ class HtmlFileLogger extends AbstractLogger
             self::$logPath . '/' . $fileName . '.html',
             $logEntry
         );
+    }
+
+    private static function isEnabled(): bool
+    {
+        return (bool) getenv(self::ENABLE_ENV_VARIABLE);
     }
 
     protected function normalizeStringForFilename(string $uri): string
