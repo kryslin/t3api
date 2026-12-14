@@ -6,7 +6,7 @@ namespace SourceBroker\T3api\Command;
 
 use SourceBroker\T3api\Domain\Repository\ApiResourceRepository;
 use SourceBroker\T3api\Serializer\Metadata\MetadataReaderCollection;
-use SourceBroker\T3api\Serializer\Metadata\YamlMetadataReader;
+use SourceBroker\T3api\Serializer\Metadata\MetadataReaderInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Formatter\OutputFormatter;
@@ -25,8 +25,7 @@ class SerializerMetadataCommand extends Command
 {
     public function __construct(
         protected readonly MetadataReaderCollection $metadataReaderCollection,
-        protected readonly ApiResourceRepository $apiResourceRepository,
-        protected readonly YamlMetadataReader $yamlMetadataReader
+        protected readonly ApiResourceRepository $apiResourceRepository
     ) {
         parent::__construct();
     }
@@ -73,6 +72,7 @@ class SerializerMetadataCommand extends Command
         // Parents first - JMS serializer builds metadata of every class of the hierarchy and merges it in this order
         foreach (array_reverse($this->getClassHierarchy(new \ReflectionClass($class))) as $reflectionClass) {
             if ($input->getOption('readers')) {
+                /** @var MetadataReaderInterface $reader */
                 foreach ($this->metadataReaderCollection->readByReader($reflectionClass) as $reader => $metadata) {
                     $output->writeln(sprintf('<comment># %s</comment>', OutputFormatter::escape($reader::class)));
                     $output->write($this->highlight(Yaml::dump([$reflectionClass->getName() => $metadata], 99)));
@@ -145,7 +145,7 @@ class SerializerMetadataCommand extends Command
         $classes = array_filter(
             array_unique([
                 ...$this->apiResourceRepository->getDomainModelClassNames(),
-                ...$this->yamlMetadataReader->getClassNames(),
+                ...$this->metadataReaderCollection->getYamlClassNames(),
             ]),
             static fn(string $class): bool => class_exists($class) || interface_exists($class)
         );

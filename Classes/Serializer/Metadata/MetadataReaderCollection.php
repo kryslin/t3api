@@ -48,6 +48,21 @@ final readonly class MetadataReaderCollection
     }
 
     /**
+     * @return string[] Classes with metadata in YAML files, read by YAML metadata readers of the collection
+     */
+    public function getYamlClassNames(): array
+    {
+        $classNames = [];
+        foreach ($this->metadataReaders as $metadataReader) {
+            if ($metadataReader instanceof YamlMetadataReader) {
+                $classNames[] = $metadataReader->getClassNames();
+            }
+        }
+
+        return array_values(array_unique(array_merge(...$classNames)));
+    }
+
+    /**
      * @return string[] Files and directories the metadata of all readers depends on
      */
     public function getResources(\ReflectionClass $class): array

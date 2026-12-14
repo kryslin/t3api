@@ -10,3 +10,6 @@ services:
 
   SourceBroker\T3api\Processor\OriginValidationProcessor:
     autoconfigure: false
+
+  SourceBroker\T3api\Serializer\Metadata\YamlMetadataReader:
+    autoconfigure: false

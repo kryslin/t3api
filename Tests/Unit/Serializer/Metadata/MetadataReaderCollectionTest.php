@@ -7,6 +7,7 @@ namespace SourceBroker\T3api\Tests\Unit\Serializer\Metadata;
 use PHPUnit\Framework\Attributes\Test;
 use SourceBroker\T3api\Serializer\Metadata\MetadataReaderCollection;
 use SourceBroker\T3api\Serializer\Metadata\MetadataReaderInterface;
+use SourceBroker\T3api\Serializer\Metadata\YamlMetadataReader;
 use SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\Person;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
@@ -63,6 +64,19 @@ class MetadataReaderCollectionTest extends UnitTestCase
             ['/higher', '/shared', '/lower'],
             $this->createCollection()->getResources(new \ReflectionClass(Person::class))
         );
+    }
+
+    #[Test]
+    public function classNamesAreReadFromYamlMetadataReaders(): void
+    {
+        $yamlMetadataReader = self::createStub(YamlMetadataReader::class);
+        $yamlMetadataReader->method('getClassNames')->willReturn(['Vendor\\Foo', 'Vendor\\Bar']);
+
+        self::assertSame(
+            ['Vendor\\Foo', 'Vendor\\Bar'],
+            (new MetadataReaderCollection([$this->higherPriority, $yamlMetadataReader]))->getYamlClassNames()
+        );
+        self::assertSame([], $this->createCollection()->getYamlClassNames());
     }
 
     #[Test]
