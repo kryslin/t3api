@@ -110,8 +110,7 @@ class MetadataFreshnessTest extends UnitTestCase
         ]);
 
         return new T3apiDriver(
-            new AttributeMetadataReader(new ApiConfigurationReader()),
-            $yamlMetadataReader,
+            [$yamlMetadataReader, new AttributeMetadataReader(new ApiConfigurationReader())],
             new SerializedNameAnnotationStrategy(new IdenticalPropertyNamingStrategy())
         );
     }

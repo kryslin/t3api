@@ -12,9 +12,11 @@ use SourceBroker\T3api\Attribute\Serializer\Type\Image;
 use SourceBroker\T3api\Attribute\Serializer\Type\RecordUri;
 use SourceBroker\T3api\Serializer\Metadata\AttributeMetadataReader;
 use SourceBroker\T3api\Service\ApiConfigurationReader;
+use SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\AbstractEntry;
 use SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\Address;
 use SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\Category;
 use SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\Company;
+use SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\ContactDataTrait;
 use SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\EmptyGroupsBook;
 use SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\Group;
 use SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\MissingGroupsAttributeBook;
@@ -493,6 +495,25 @@ class AttributeMetadataReaderTest extends UnitTestCase
             [],
             $this->createReader()->read(new \ReflectionClass(EmptyGroupsBook::class))['properties']['title']['groups']
         );
+    }
+
+    #[Test]
+    public function resourcesContainFilesOfClassHierarchyAndTraits(): void
+    {
+        self::assertSame(
+            [
+                (new \ReflectionClass(Person::class))->getFileName(),
+                (new \ReflectionClass(AbstractEntry::class))->getFileName(),
+                (new \ReflectionClass(ContactDataTrait::class))->getFileName(),
+            ],
+            $this->createReader()->getResources(new \ReflectionClass(Person::class))
+        );
+    }
+
+    #[Test]
+    public function resourcesOfInternalClassAreEmpty(): void
+    {
+        self::assertSame([], $this->createReader()->getResources(new \ReflectionClass(\Exception::class)));
     }
 
     private function createReader(): AttributeMetadataReader

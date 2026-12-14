@@ -7,37 +7,42 @@ namespace SourceBroker\T3api\Serializer\Metadata;
 use JMS\Serializer\Expression\CompilableExpressionEvaluatorInterface;
 use JMS\Serializer\Metadata\Driver\YamlDriver;
 use JMS\Serializer\Naming\PropertyNamingStrategyInterface;
-use JMS\Serializer\Type\ParserInterface;
 use Metadata\ClassMetadata;
 use Metadata\Driver\DriverInterface;
 use Metadata\Driver\FileLocatorInterface;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * Builds metadata of a class from attributes of t3api and YAML files. Merged metadata is passed in memory to
- * `YamlDriver` of JMS serializer, so every key of JMS YAML metadata is supported. JMS serializer calls the driver
- * only when metadata is missing in its cache, in debug mode also when a file of `fileResources` changes.
+ * Builds metadata of a class from metadata readers (attributes of t3api, YAML files and readers of other extensions).
+ * Merged metadata is passed in memory to `YamlDriver` of JMS serializer, so every key of JMS YAML metadata is
+ * supported. JMS serializer calls the driver only when metadata is missing in its cache, in debug mode also when a
+ * file of `fileResources` changes.
+ *
+ * @internal
  */
-class T3apiDriver implements DriverInterface, FileLocatorInterface
+final readonly class T3apiDriver implements DriverInterface, FileLocatorInterface
 {
-    protected readonly YamlDriver $yamlDriver;
+    protected YamlDriver $yamlDriver;
 
+    /**
+     * @param iterable<MetadataReaderInterface> $metadataReaders Ordered by priority, the highest first
+     */
     public function __construct(
-        protected readonly AttributeMetadataReader $attributeMetadataReader,
-        protected readonly YamlMetadataReader $yamlMetadataReader,
+        protected iterable $metadataReaders,
         PropertyNamingStrategyInterface $propertyNamingStrategy,
-        ?ParserInterface $typeParser = null,
         ?CompilableExpressionEvaluatorInterface $expressionEvaluator = null
     ) {
-        $this->yamlDriver = new YamlDriver($this, $propertyNamingStrategy, $typeParser, $expressionEvaluator);
+        $this->yamlDriver = new YamlDriver($this, $propertyNamingStrategy, null, $expressionEvaluator);
     }
 
     public function loadMetadataForClass(\ReflectionClass $class): ?ClassMetadata
     {
-        $metadata = array_replace_recursive(
-            $this->attributeMetadataReader->read($class),
-            $this->yamlMetadataReader->read($class->getName())
-        );
+        $metadataOfReaders = [];
+        foreach ($this->metadataReaders as $metadataReader) {
+            $metadataOfReaders[] = $metadataReader->read($class);
+        }
+        // Readers come from the highest priority, so the order is reversed to merge metadata of the highest priority last
+        $metadata = array_replace_recursive([], ...array_reverse($metadataOfReaders));
 
         $path = YamlMetadataStream::add($class->getName(), Yaml::dump([$class->getName() => $metadata], 99));
         try {
@@ -64,37 +69,15 @@ class T3apiDriver implements DriverInterface, FileLocatorInterface
     }
 
     /**
-     * Files of the class, its parents and traits (inherited properties are part of metadata of the class) and
-     * resources of YAML metadata.
-     *
      * @return string[]
      */
     protected function getFileResources(\ReflectionClass $class): array
     {
-        $files = [];
-        for ($reflectionClass = $class; $reflectionClass !== false; $reflectionClass = $reflectionClass->getParentClass()) {
-            $files[] = $reflectionClass->getFileName();
-            foreach ($this->getTraits($reflectionClass) as $trait) {
-                $files[] = $trait->getFileName();
-            }
+        $resources = [];
+        foreach ($this->metadataReaders as $metadataReader) {
+            $resources[] = $metadataReader->getResources($class);
         }
 
-        return array_values(array_unique(array_filter(
-            array_merge($files, $this->yamlMetadataReader->getResources($class->getName()))
-        )));
-    }
-
-    /**
-     * @return \ReflectionClass[]
-     */
-    protected function getTraits(\ReflectionClass $class): array
-    {
-        $traits = [];
-        foreach ($class->getTraits() as $trait) {
-            $traits[] = $trait;
-            array_push($traits, ...$this->getTraits($trait));
-        }
-
-        return $traits;
+        return array_values(array_unique(array_merge(...$resources)));
     }
 }

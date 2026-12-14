@@ -13,6 +13,7 @@ use SourceBroker\T3api\Attribute\Serializer\Type\TypeInterface;
 use SourceBroker\T3api\Attribute\Serializer\VirtualProperty;
 use SourceBroker\T3api\Serializer\Handler\HandlerParams;
 use SourceBroker\T3api\Service\ApiConfigurationReader;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\PropertyInfo\Extractor\PhpDocExtractor;
 use Symfony\Component\PropertyInfo\Extractor\ReflectionExtractor;
 use Symfony\Component\PropertyInfo\PropertyTypeExtractorInterface;
@@ -20,9 +21,10 @@ use Symfony\Component\PropertyInfo\Type;
 
 /**
  * Reads serializer metadata of a class from attributes of t3api, types missing in attributes are read with
- * PropertyInfo. Result has the format of JMS serializer YAML metadata.
+ * PropertyInfo.
  */
-class AttributeMetadataReader
+#[AsTaggedItem(priority: 100)]
+class AttributeMetadataReader implements MetadataReaderInterface
 {
     protected const CONFIGURATIONS = [
         Exclude::class,
@@ -53,12 +55,42 @@ class AttributeMetadataReader
     /**
      * @return array{properties: mixed[], virtual_properties: mixed[]}
      */
-    public function read(\ReflectionClass $reflectionClass): array
+    public function read(\ReflectionClass $class): array
     {
         return [
-            'properties' => $this->getProperties($reflectionClass),
-            'virtual_properties' => $this->getVirtualProperties($reflectionClass),
+            'properties' => $this->getProperties($class),
+            'virtual_properties' => $this->getVirtualProperties($class),
         ];
+    }
+
+    /**
+     * Files of the class, its parents and traits - inherited properties are part of metadata of the class.
+     */
+    public function getResources(\ReflectionClass $class): array
+    {
+        $files = [];
+        for ($reflectionClass = $class; $reflectionClass !== false; $reflectionClass = $reflectionClass->getParentClass()) {
+            $files[] = $reflectionClass->getFileName();
+            foreach ($this->getTraits($reflectionClass) as $trait) {
+                $files[] = $trait->getFileName();
+            }
+        }
+
+        return array_values(array_unique(array_filter($files)));
+    }
+
+    /**
+     * @return \ReflectionClass[]
+     */
+    protected function getTraits(\ReflectionClass $class): array
+    {
+        $traits = [];
+        foreach ($class->getTraits() as $trait) {
+            $traits[] = $trait;
+            array_push($traits, ...$this->getTraits($trait));
+        }
+
+        return $traits;
     }
 
     protected function getProperties(\ReflectionClass $reflectionClass): array

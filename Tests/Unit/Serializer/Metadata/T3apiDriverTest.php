@@ -9,9 +9,9 @@ use JMS\Serializer\Metadata\ClassMetadata;
 use JMS\Serializer\Metadata\ExpressionPropertyMetadata;
 use JMS\Serializer\Naming\IdenticalPropertyNamingStrategy;
 use JMS\Serializer\Naming\SerializedNameAnnotationStrategy;
-use JMS\Serializer\Type\Parser;
 use PHPUnit\Framework\Attributes\Test;
 use SourceBroker\T3api\Serializer\Metadata\AttributeMetadataReader;
+use SourceBroker\T3api\Serializer\Metadata\MetadataReaderInterface;
 use SourceBroker\T3api\Serializer\Metadata\T3apiDriver;
 use SourceBroker\T3api\Serializer\Metadata\YamlMetadataReader;
 use SourceBroker\T3api\Serializer\Metadata\YamlMetadataStream;
@@ -89,11 +89,11 @@ class T3apiDriverTest extends UnitTestCase
 
         self::assertSame(
             [
+                '/path/to/Person.yaml',
+                '/path/to',
                 (new \ReflectionClass(Person::class))->getFileName(),
                 (new \ReflectionClass(AbstractEntry::class))->getFileName(),
                 (new \ReflectionClass(ContactDataTrait::class))->getFileName(),
-                '/path/to/Person.yaml',
-                '/path/to',
             ],
             $metadata->fileResources
         );
@@ -126,6 +126,29 @@ class T3apiDriverTest extends UnitTestCase
     }
 
     #[Test]
+    public function metadataOfReaderWithHigherPriorityOverridesMetadataOfLowerPriority(): void
+    {
+        $higherPriority = self::createStub(MetadataReaderInterface::class);
+        $higherPriority->method('read')->willReturn(['properties' => ['firstName' => ['serialized_name' => 'higher']]]);
+        $higherPriority->method('getResources')->willReturn(['/higher', '/shared']);
+        $lowerPriority = self::createStub(MetadataReaderInterface::class);
+        $lowerPriority->method('read')->willReturn([
+            'properties' => ['firstName' => ['serialized_name' => 'lower', 'groups' => ['lower'], 'type' => 'string']],
+        ]);
+        $lowerPriority->method('getResources')->willReturn(['/lower', '/shared']);
+
+        $metadata = (new T3apiDriver(
+            new \ArrayIterator([$higherPriority, $lowerPriority]),
+            new SerializedNameAnnotationStrategy(new IdenticalPropertyNamingStrategy())
+        ))->loadMetadataForClass(new \ReflectionClass(Person::class));
+
+        self::assertInstanceOf(ClassMetadata::class, $metadata);
+        self::assertSame('higher', $metadata->propertyMetadata['firstName']->serializedName);
+        self::assertSame(['lower'], $metadata->propertyMetadata['firstName']->groups);
+        self::assertSame(['/higher', '/shared', '/lower'], $metadata->fileResources);
+    }
+
+    #[Test]
     public function metadataIsLocatedOnlyWhileLoading(): void
     {
         self::assertNull($this->createDriver()->findFileForClass(new \ReflectionClass(Person::class), 'yml'));
@@ -146,10 +169,8 @@ class T3apiDriverTest extends UnitTestCase
         $yamlMetadataReader->method('getResources')->willReturn($yamlResources);
 
         return new T3apiDriver(
-            new AttributeMetadataReader(new ApiConfigurationReader()),
-            $yamlMetadataReader,
+            [$yamlMetadataReader, new AttributeMetadataReader(new ApiConfigurationReader())],
             new SerializedNameAnnotationStrategy(new IdenticalPropertyNamingStrategy()),
-            new Parser(),
             new ExpressionEvaluator(new ExpressionLanguage())
         );
     }

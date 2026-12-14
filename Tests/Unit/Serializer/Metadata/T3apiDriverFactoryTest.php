@@ -7,7 +7,6 @@ namespace SourceBroker\T3api\Tests\Unit\Serializer\Metadata;
 use JMS\Serializer\Metadata\ClassMetadata;
 use JMS\Serializer\Naming\IdenticalPropertyNamingStrategy;
 use JMS\Serializer\Naming\SerializedNameAnnotationStrategy;
-use JMS\Serializer\Type\Parser;
 use PHPUnit\Framework\Attributes\Test;
 use SourceBroker\T3api\Serializer\Metadata\AttributeMetadataReader;
 use SourceBroker\T3api\Serializer\Metadata\T3apiDriverFactory;
@@ -26,10 +25,8 @@ class T3apiDriverFactoryTest extends UnitTestCase
         $yamlMetadataReader->method('getResources')->willReturn([]);
 
         $driver = (new T3apiDriverFactory(
-            new AttributeMetadataReader(new ApiConfigurationReader()),
-            $yamlMetadataReader,
-            new SerializedNameAnnotationStrategy(new IdenticalPropertyNamingStrategy()),
-            new Parser()
+            [$yamlMetadataReader, new AttributeMetadataReader(new ApiConfigurationReader())],
+            new SerializedNameAnnotationStrategy(new IdenticalPropertyNamingStrategy())
         ))->createDriver([]);
         $metadata = $driver->loadMetadataForClass(new \ReflectionClass(EmptyGroupsBook::class));
 

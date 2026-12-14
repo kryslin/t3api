@@ -30,6 +30,8 @@ use SourceBroker\T3api\Serializer\Handler\PasswordHashHandler;
 use SourceBroker\T3api\Serializer\Handler\RecordUriHandler;
 use SourceBroker\T3api\Serializer\Handler\RteHandler;
 use SourceBroker\T3api\Serializer\Handler\TypolinkHandler;
+use SourceBroker\T3api\Serializer\Metadata\AttributeMetadataReader;
+use SourceBroker\T3api\Serializer\Metadata\YamlMetadataReader;
 use SourceBroker\T3api\Serializer\Subscriber\AbstractEntitySubscriber;
 use SourceBroker\T3api\Serializer\Subscriber\CacheTagSubscriber;
 use SourceBroker\T3api\Serializer\Subscriber\CurrentFeUserSubscriber;
@@ -39,7 +41,9 @@ use SourceBroker\T3api\Serializer\Subscriber\ThrowableSubscriber;
 use SourceBroker\T3api\Service\SerializerService;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 use Symfony\Component\Routing\RequestContext;
+use T3apiTests\FunctionalTest\Domain\Model\Author;
 use T3apiTests\FunctionalTest\OperationHandler\HeaderOperationHandler;
+use T3apiTests\FunctionalTest\Serializer\AuthorMetadataReader;
 use T3apiTests\FunctionalTest\Serializer\InertObjectConstructor;
 use T3apiTests\FunctionalTest\Serializer\InertSerializerHandler;
 use T3apiTests\FunctionalTest\Serializer\InertSerializerSubscriber;
@@ -148,6 +152,24 @@ class ExtensionPointsDispatcherTest extends AbstractDispatcherTestCase
             [InitializedObjectConstructor::class, InertObjectConstructor::class, ExtbaseObjectConstructor::class],
             $this->getClasses($objectConstructorChain, 'constructors')
         );
+    }
+
+    #[Test]
+    public function serializerMetadataReadersAreOrderedByPriority(): void
+    {
+        self::assertSame(
+            [YamlMetadataReader::class, AuthorMetadataReader::class, AttributeMetadataReader::class],
+            $this->getClasses($this->get(SerializerService::class), 'metadataReaders')
+        );
+    }
+
+    #[Test]
+    public function metadataOfReaderOfOtherExtensionIsUsed(): void
+    {
+        $json = json_decode($this->get(SerializerService::class)->serialize(new Author()), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame('added by metadata reader', $json['readerMarker']);
+        self::assertSame('', $json['name']);
     }
 
     #[Test]

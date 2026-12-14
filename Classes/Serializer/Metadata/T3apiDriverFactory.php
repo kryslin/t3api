@@ -9,7 +9,6 @@ use JMS\Serializer\Builder\DriverFactoryInterface;
 use JMS\Serializer\Expression\CompilableExpressionEvaluatorInterface;
 use JMS\Serializer\Metadata\Driver\TypedPropertiesDriver;
 use JMS\Serializer\Naming\PropertyNamingStrategyInterface;
-use JMS\Serializer\Type\ParserInterface;
 use Metadata\Driver\DriverInterface;
 
 /**
@@ -19,31 +18,30 @@ use Metadata\Driver\DriverInterface;
  * New objects get their default values from the constructor, which is called by object constructors of t3api.
  *
  * @see https://github.com/schmittjoh/serializer/issues/1610
+ * @internal
  */
-class T3apiDriverFactory implements DriverFactoryInterface
+final readonly class T3apiDriverFactory implements DriverFactoryInterface
 {
+    /**
+     * @param iterable<MetadataReaderInterface> $metadataReaders Ordered by priority, the highest first
+     */
     public function __construct(
-        protected readonly AttributeMetadataReader $attributeMetadataReader,
-        protected readonly YamlMetadataReader $yamlMetadataReader,
-        protected readonly PropertyNamingStrategyInterface $propertyNamingStrategy,
-        protected readonly ParserInterface $typeParser,
-        protected readonly ?CompilableExpressionEvaluatorInterface $expressionEvaluator = null
+        protected iterable $metadataReaders,
+        protected PropertyNamingStrategyInterface $propertyNamingStrategy,
+        protected ?CompilableExpressionEvaluatorInterface $expressionEvaluator = null
     ) {}
 
     /**
-     * Metadata directories and annotation reader are not used, metadata is read from attributes of t3api and YAML
-     * files only.
+     * Metadata directories and annotation reader are not used, metadata is read by metadata readers only.
      */
     public function createDriver(array $metadataDirs, ?Reader $annotationReader = null): DriverInterface
     {
         $driver = new T3apiDriver(
-            $this->attributeMetadataReader,
-            $this->yamlMetadataReader,
+            $this->metadataReaders,
             $this->propertyNamingStrategy,
-            $this->typeParser,
             $this->expressionEvaluator
         );
 
-        return new TypedPropertiesDriver($driver, $this->typeParser);
+        return new TypedPropertiesDriver($driver);
     }
 }

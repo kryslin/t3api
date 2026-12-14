@@ -16,7 +16,6 @@ use JMS\Serializer\Naming\PropertyNamingStrategyInterface;
 use JMS\Serializer\Naming\SerializedNameAnnotationStrategy;
 use JMS\Serializer\SerializationContext;
 use JMS\Serializer\SerializerBuilder;
-use JMS\Serializer\Type\Parser;
 use Metadata\Cache\FileCache;
 use Metadata\MetadataFactory;
 use Metadata\MetadataFactoryInterface;
@@ -26,9 +25,8 @@ use SourceBroker\T3api\Serializer\Accessor\AccessorStrategy;
 use SourceBroker\T3api\Serializer\Construction\ObjectConstructorChain;
 use SourceBroker\T3api\Serializer\ContextBuilder\DeserializationContextBuilder;
 use SourceBroker\T3api\Serializer\ContextBuilder\SerializationContextBuilder;
-use SourceBroker\T3api\Serializer\Metadata\AttributeMetadataReader;
+use SourceBroker\T3api\Serializer\Metadata\MetadataReaderInterface;
 use SourceBroker\T3api\Serializer\Metadata\T3apiDriverFactory;
-use SourceBroker\T3api\Serializer\Metadata\YamlMetadataReader;
 use SourceBroker\T3api\Utility\FileUtility;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use TYPO3\CMS\Core\Core\Environment;
@@ -48,17 +46,18 @@ class SerializerService implements SingletonInterface
     /**
      * @param iterable<SubscribingHandlerInterface> $handlers
      * @param iterable<EventSubscriberInterface> $subscribers
+     * @param iterable<MetadataReaderInterface> $metadataReaders
      */
     public function __construct(
         protected readonly SerializationContextBuilder $serializationContextBuilder,
         protected readonly DeserializationContextBuilder $deserializationContextBuilder,
         protected readonly ObjectConstructorChain $objectConstructorChain,
-        protected readonly AttributeMetadataReader $attributeMetadataReader,
-        protected readonly YamlMetadataReader $yamlMetadataReader,
         #[AutowireIterator(AsSerializerHandler::TAG_NAME)]
         protected readonly iterable $handlers,
         #[AutowireIterator(AsSerializerSubscriber::TAG_NAME)]
-        protected readonly iterable $subscribers
+        protected readonly iterable $subscribers,
+        #[AutowireIterator(MetadataReaderInterface::TAG_NAME)]
+        protected readonly iterable $metadataReaders
     ) {}
 
     public static function getSerializerCacheDirectory(): string
@@ -163,10 +162,8 @@ class SerializerService implements SingletonInterface
     protected function getDriverFactory(): DriverFactoryInterface
     {
         return new T3apiDriverFactory(
-            $this->attributeMetadataReader,
-            $this->yamlMetadataReader,
+            $this->metadataReaders,
             $this->getPropertyNamingStrategy(),
-            new Parser(),
             self::getExpressionEvaluator()
         );
     }

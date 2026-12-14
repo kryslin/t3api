@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace SourceBroker\T3api\Serializer\Metadata;
 
 use SourceBroker\T3api\Utility\ConfigurationFileUtility;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\Yaml\Yaml;
 
 /**
  * Reads serializer metadata from YAML files of directories registered in `serializerMetadataDirs` and of
- * `Configuration/T3api/Serialization/` of loaded extensions. Metadata of a class from all files is merged.
+ * `Configuration/T3api/Serialization/` of loaded extensions. Metadata of a class from all files is merged and
+ * overrides metadata of attributes.
  */
-class YamlMetadataReader
+#[AsTaggedItem(priority: 200)]
+class YamlMetadataReader implements MetadataReaderInterface
 {
     public const DIRECTORY = 'Configuration/T3api/Serialization/';
 
@@ -30,9 +33,9 @@ class YamlMetadataReader
      */
     protected array $directories = [];
 
-    public function read(string $class): array
+    public function read(\ReflectionClass $class): array
     {
-        return $this->getMetadata()[$class] ?? [];
+        return $this->getMetadata()[$class->getName()] ?? [];
     }
 
     /**
@@ -41,11 +44,11 @@ class YamlMetadataReader
      *
      * @return string[]
      */
-    public function getResources(string $class): array
+    public function getResources(\ReflectionClass $class): array
     {
         $this->getMetadata();
 
-        return array_merge($this->filesByClass[$class] ?? [], $this->directories);
+        return array_merge($this->filesByClass[$class->getName()] ?? [], $this->directories);
     }
 
     /**
@@ -54,15 +57,16 @@ class YamlMetadataReader
     protected function getMetadata(): array
     {
         if ($this->metadata === null) {
-            $this->metadata = [];
+            $metadataOfFiles = [];
             foreach ($this->getMetadataFiles() as $file) {
                 $fileMetadata = Yaml::parseFile($file) ?? [];
-                $this->metadata = array_replace_recursive($this->metadata, $fileMetadata);
+                $metadataOfFiles[] = $fileMetadata;
                 foreach (array_keys($fileMetadata) as $class) {
                     $this->filesByClass[$class][] = $file;
                 }
                 $this->directories[] = dirname($file);
             }
+            $this->metadata = array_replace_recursive([], ...$metadataOfFiles);
             $this->directories = array_values(array_unique($this->directories));
         }
 

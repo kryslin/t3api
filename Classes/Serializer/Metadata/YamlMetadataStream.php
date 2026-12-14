@@ -7,6 +7,8 @@ namespace SourceBroker\T3api\Serializer\Metadata;
 /**
  * Stream wrapper serving YAML metadata from memory, so `YamlDriver` of JMS serializer reads metadata built by
  * `T3apiDriver` without a file written to disk.
+ *
+ * @internal
  */
 final class YamlMetadataStream
 {

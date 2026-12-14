@@ -6,6 +6,9 @@ namespace SourceBroker\T3api\Tests\Unit\Serializer\Metadata;
 
 use PHPUnit\Framework\Attributes\Test;
 use SourceBroker\T3api\Serializer\Metadata\YamlMetadataReader;
+use SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\Address;
+use SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\Category;
+use SourceBroker\T3api\Tests\Unit\Fixtures\Domain\Model\Tag;
 use TYPO3\CMS\Core\Package\PackageInterface;
 use TYPO3\CMS\Core\Package\PackageManager;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
@@ -96,10 +99,10 @@ class YamlMetadataReaderTest extends UnitTestCase
 
         self::assertSame(
             ['properties' => ['title' => ['groups' => ['api'], 'serialized_name' => 'heading']]],
-            $yamlMetadataReader->read('Vendor\\Foo')
+            $yamlMetadataReader->read(new \ReflectionClass(Tag::class))
         );
-        self::assertSame(['exclude' => true], $yamlMetadataReader->read('Vendor\\Bar'));
-        self::assertSame([], $yamlMetadataReader->read('Vendor\\Baz'));
+        self::assertSame(['exclude' => true], $yamlMetadataReader->read(new \ReflectionClass(Category::class)));
+        self::assertSame([], $yamlMetadataReader->read(new \ReflectionClass(Address::class)));
     }
 
     #[Test]
@@ -124,9 +127,9 @@ class YamlMetadataReaderTest extends UnitTestCase
                 ],
                 $directories
             ),
-            $yamlMetadataReader->getResources('Vendor\\Foo')
+            $yamlMetadataReader->getResources(new \ReflectionClass(Tag::class))
         );
-        self::assertSame($directories, $yamlMetadataReader->getResources('Vendor\\Baz'));
+        self::assertSame($directories, $yamlMetadataReader->getResources(new \ReflectionClass(Address::class)));
     }
 
     private function registerMetadata(): void
@@ -136,11 +139,11 @@ class YamlMetadataReaderTest extends UnitTestCase
         ];
         file_put_contents(
             $this->extensionPath . 'Resources/Private/Serializer/c.yml',
-            "Vendor\\Foo:\n  properties:\n    title:\n      groups: [api]\n      serialized_name: name\n"
+            "SourceBroker\\T3api\\Tests\\Unit\\Fixtures\\Domain\\Model\\Tag:\n  properties:\n    title:\n      groups: [api]\n      serialized_name: name\n"
         );
         file_put_contents(
             $this->extensionPath . 'Configuration/T3api/Serialization/a.yaml',
-            "Vendor\\Foo:\n  properties:\n    title:\n      serialized_name: heading\nVendor\\Bar:\n  exclude: true\n"
+            "SourceBroker\\T3api\\Tests\\Unit\\Fixtures\\Domain\\Model\\Tag:\n  properties:\n    title:\n      serialized_name: heading\nSourceBroker\\T3api\\Tests\\Unit\\Fixtures\\Domain\\Model\\Category:\n  exclude: true\n"
         );
     }
 
