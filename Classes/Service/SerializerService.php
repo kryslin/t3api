@@ -16,6 +16,7 @@ use JMS\Serializer\Naming\PropertyNamingStrategyInterface;
 use JMS\Serializer\Naming\SerializedNameAnnotationStrategy;
 use JMS\Serializer\SerializationContext;
 use JMS\Serializer\SerializerBuilder;
+use JMS\Serializer\SerializerInterface;
 use Metadata\MetadataFactory;
 use Metadata\MetadataFactoryInterface;
 use SourceBroker\T3api\Attribute\AsSerializerHandler;
@@ -36,6 +37,8 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 class SerializerService implements SingletonInterface
 {
     private ?SerializerBuilder $serializerBuilder = null;
+
+    private ?SerializerInterface $serializer = null;
 
     /**
      * @param iterable<SubscribingHandlerInterface> $handlers
@@ -76,22 +79,30 @@ class SerializerService implements SingletonInterface
 
     public function serialize(mixed $result, ?SerializationContext $serializationContext = null): string
     {
-        return $this->getSerializerBuilder()
-            ->setSerializationContextFactory(function () use ($serializationContext): SerializationContext {
-                return $serializationContext ?? $this->serializationContextBuilder->create();
-            })
-            ->build()
-            ->serialize($result, 'json');
+        return $this->getSerializer()->serialize(
+            $result,
+            'json',
+            $serializationContext ?? $this->serializationContextBuilder->create()
+        );
     }
 
     public function deserialize(string $data, string $type, ?DeserializationContext $deserializationContext = null): mixed
     {
-        return $this->getSerializerBuilder()
-            ->setDeserializationContextFactory(function () use ($deserializationContext): DeserializationContext {
-                return $deserializationContext ?? $this->deserializationContextBuilder->create();
-            })
-            ->build()
-            ->deserialize($data, $type, 'json');
+        return $this->getSerializer()->deserialize(
+            $data,
+            $type,
+            'json',
+            $deserializationContext ?? $this->deserializationContextBuilder->create()
+        );
+    }
+
+    /**
+     * Built once, so metadata loaded from the cache is kept in memory for all (also nested) calls. Contexts are
+     * created for every call.
+     */
+    protected function getSerializer(): SerializerInterface
+    {
+        return $this->serializer ??= $this->getSerializerBuilder()->build();
     }
 
     public function getSerializerBuilder(): SerializerBuilder

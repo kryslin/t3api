@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SourceBroker\T3api\Tests\Functional\Service;
 
+use JMS\Serializer\SerializationContext;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\EventDispatcher\EventDispatcherInterface;
@@ -83,15 +84,40 @@ class SerializerServiceTest extends AbstractDispatcherTestCase
         self::assertDirectoryDoesNotExist($directory);
     }
 
+    #[Test]
+    public function serializerIsBuiltOnce(): void
+    {
+        $serializerService = $this->get(SerializerService::class);
+        $serializer = new \ReflectionMethod($serializerService, 'getSerializer');
+
+        $this->serializeProduct();
+        $first = $serializer->invoke($serializerService);
+        $this->serializeProduct();
+
+        self::assertSame($first, $serializer->invoke($serializerService));
+    }
+
+    #[Test]
+    public function givenContextIsUsed(): void
+    {
+        $json = json_decode(
+            $this->get(SerializerService::class)->serialize(new Product(), SerializationContext::create()->setGroups(['not_existing'])),
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+
+        self::assertArrayNotHasKey('title', $json);
+    }
+
     private function serializeProduct(): void
     {
         $serializerService = $this->get(SerializerService::class);
         $product = $serializerService->deserialize('{"tags":[]}', Product::class);
 
         self::assertInstanceOf(Product::class, $product);
-        self::assertSame(
-            ['title' => '', 'tags' => []],
-            array_intersect_key(json_decode($serializerService->serialize($product), true), ['title' => 0, 'tags' => 0])
-        );
+        $json = json_decode($serializerService->serialize($product), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(['title' => '', 'tags' => []], array_intersect_key($json, ['title' => 0, 'tags' => 0]));
     }
 }
