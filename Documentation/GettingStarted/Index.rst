@@ -305,6 +305,10 @@ Classes which extend classes or call methods of t3api changed in 6.0 (constructo
 ``SerializerService``, ``CommonRepository`` and others, ``CommonRepository::findFiltered()``) are listed in the
 :ref:`changelog`.
 
+Serializer metadata is not written to :file:`var/cache/code/t3api/` anymore, it is stored in the cache
+``t3api_serializer_metadata``, see :ref:`serialization_metadata`. Files of previous versions are removed by "Flush all
+caches" in the backend, the directory can be removed manually as well.
+
 .. admonition:: Real examples. Run "ddev restart && ddev ci 14" and try those links below.
 
    Testing instance uses ``EXT:t3apinews`` which exposes ``EXT:news`` records as API resources.

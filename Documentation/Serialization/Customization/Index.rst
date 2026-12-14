@@ -12,7 +12,7 @@ JMS serializer, which is used by t3api, supports Symfony expression language in 
 
 .. important::
 
-   T3api builds serializer metadata only from its own attributes (``\SourceBroker\T3api\Attribute\Serializer\*``) and YAML metadata. JMS annotations (``@JMS\Serializer\Annotation\...``) in model classes are **ignored**, so use YAML for everything which t3api attributes do not cover (e.g. ``exp``, ``expose_if``).
+   T3api builds serializer metadata only from its own attributes (``\SourceBroker\T3api\Attribute\Serializer\*``) and YAML metadata. JMS annotations and attributes (``JMS\Serializer\Annotation\...``) in model classes are **ignored**, so use YAML for everything which t3api attributes do not cover (e.g. ``exp``, ``expose_if``), or add a :ref:`metadata reader <serialization_metadata_readers>`.
 
 Variables
 ==========

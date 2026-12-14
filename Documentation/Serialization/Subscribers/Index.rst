@@ -27,7 +27,7 @@ To add your own subscriber, mark it with ``#[AsSerializerSubscriber]`` and make 
   }
 
 Subscribers of the same event are called in the order of their ``priority`` (higher first, default ``0``). Built-in
-subscribers have priorities from ``70`` (``GenerateMetadataSubscriber``) to ``10`` (``FileTokenSubscriber``).
+subscribers have priorities from ``60`` (``FileReferenceSubscriber``) to ``10`` (``FileTokenSubscriber``).
 
 Here is a list of built-in T3api subscribers.
 
@@ -82,16 +82,6 @@ FileTokenSubscriber
 
 This subscriber listens to the ``POST_SERIALIZE`` event. It adds ``fileToken`` to files (``sys_file``) which can be
 referenced in the next request, see :ref:`handling_file_upload_file_token`.
-
-.. _serialization_subscribers_generate_metadata_subscriber:
-
-GenerateMetadataSubscriber
-==========================
-
-This subscriber listens to the ``PRE_SERIALIZE`` and ``PRE_DESERIALIZE`` events.
-In both cases, it generates YAML serializer metadata (merged from attributes and :ref:`YAML metadata <serialization_yaml-metadata>`)
-and caches it in :file:`var/cache/code/t3api/jms-metadir`.
-Data from :file:`var/cache/code/t3api/jms-metadir` is later used to serialize/deserialize by JMS serializer.
 
 .. _serialization_subscribers_resource_type_subscriber:
 

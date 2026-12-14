@@ -61,7 +61,11 @@ YAML metadata are merged with attributes of the class - values from YAML win. If
 
 .. note::
 
-   Merged metadata is generated once and cached in ``var/`` folder. After changing YAML files flush system caches ("Flush all caches" in backend). In ``Development`` application context metadata is regenerated on every request.
+   Merged metadata is cached, in ``Development`` application context changes of YAML files are detected. Command ``t3api:serializer:metadata`` shows the merged metadata of a class. See :ref:`serialization_metadata`.
+
+.. important::
+
+   Every property of a class has metadata from attributes (at least its type), so JMS serializer treats all of them as exposed - ``exclusion_policy: ALL`` on class level has no effect on its own. Exclude properties with ``exclude: true`` or ``expose: false``.
 
 .. admonition:: Real examples. Run "ddev restart && ddev ci 14" and try those links below.
 

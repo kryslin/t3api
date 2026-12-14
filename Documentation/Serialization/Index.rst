@@ -43,6 +43,7 @@ Next pages describe:
 - :ref:`serialization_handlers` - built-in types for images, files, links and records, and how to write your own.
 - :ref:`serialization_subscribers` - listeners of serialization events (``@id``, ``uid``, cache tags, exceptions).
 - :ref:`serialization_yaml-metadata` - configuration of classes you do not own.
+- :ref:`serialization_metadata` - how metadata is built and cached, showing metadata of a class, custom metadata readers.
 - :ref:`serialization_expression-language` - expression language in serialization.
 - :ref:`serialization_exceptions` - graceful handling of broken files.
 
@@ -54,5 +55,6 @@ Next pages describe:
    Handlers/Index
    Subscribers/Index
    YamlMetadata/Index
+   Metadata/Index
    Customization/Index
    Exceptions/Index
