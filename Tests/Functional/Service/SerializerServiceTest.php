@@ -4,22 +4,86 @@ declare(strict_types=1);
 
 namespace SourceBroker\T3api\Tests\Functional\Service;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\EventDispatcher\EventDispatcherInterface;
+use SourceBroker\T3api\Serializer\Metadata\MetadataCache;
 use SourceBroker\T3api\Service\SerializerService;
+use SourceBroker\T3api\Tests\Functional\Dispatcher\AbstractDispatcherTestCase;
 use T3apiTests\FunctionalTest\Domain\Model\Product;
+use TYPO3\CMS\Core\Cache\CacheManager;
+use TYPO3\CMS\Core\Cache\Event\CacheFlushEvent;
+use TYPO3\CMS\Core\Cache\Frontend\PhpFrontend;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
+use TYPO3\CMS\Install\Service\ClearCacheService;
 
-class SerializerServiceTest extends FunctionalTestCase
+class SerializerServiceTest extends AbstractDispatcherTestCase
 {
-    protected array $testExtensionsToLoad = [
-        'typo3conf/ext/t3api',
-        'typo3conf/ext/t3api/Tests/Functional/Fixtures/Extensions/t3api_functional_test',
-    ];
+    private const PRODUCT_ENTRY = 'T3apiTests-FunctionalTest-Domain-Model-Product';
+
+    protected array $coreExtensionsToLoad = ['install'];
 
     #[Test]
-    public function metadataIsCachedWithoutGeneratedFiles(): void
+    public function metadataIsStoredInCacheOfTypo3(): void
+    {
+        $this->serializeProduct();
+
+        $cache = $this->get(CacheManager::class)->getCache(MetadataCache::IDENTIFIER);
+        self::assertInstanceOf(PhpFrontend::class, $cache);
+        self::assertTrue($cache->has(self::PRODUCT_ENTRY));
+        self::assertNotNull(SerializerService::getMetadataCache()->load(Product::class));
+        // Loaded twice in one request - PhpFrontend::requireOnce() would return true the second time
+        self::assertNotNull(SerializerService::getMetadataCache()->load(Product::class));
+        self::assertDirectoryDoesNotExist(Environment::getVarPath() . '/cache/code/t3api');
+    }
+
+    #[Test]
+    #[DataProvider('cacheFlushProvider')]
+    public function metadataIsFlushedWithSystemCaches(\Closure $flush): void
+    {
+        $this->serializeProduct();
+        $cache = $this->get(CacheManager::class)->getCache(MetadataCache::IDENTIFIER);
+        self::assertTrue($cache->has(self::PRODUCT_ENTRY));
+
+        $flush($this);
+
+        self::assertFalse($cache->has(self::PRODUCT_ENTRY));
+    }
+
+    public static function cacheFlushProvider(): array
+    {
+        return [
+            'backend "Flush all caches" (all caches)' => [
+                static fn(self $test) => $test->get(CacheManager::class)->flushCaches(),
+            ],
+            'backend "Flush system caches" (group system)' => [
+                static fn(self $test) => $test->get(CacheManager::class)->flushCachesInGroup('system'),
+            ],
+            'CLI typo3 cache:flush (CacheFlushEvent)' => [
+                static fn(self $test) => $test->get(EventDispatcherInterface::class)->dispatch(new CacheFlushEvent(['system'])),
+            ],
+            'Install Tool "Flush TYPO3 and PHP Cache"' => [
+                static fn(self $test) => $test->get(ClearCacheService::class)->clearAll(),
+            ],
+        ];
+    }
+
+    #[Test]
+    public function metadataOfPreviousVersionsIsRemovedWithCaches(): void
+    {
+        $directory = Environment::getVarPath() . '/cache/code/t3api';
+        GeneralUtility::mkdir_deep($directory . '/jms-metadir');
+        GeneralUtility::mkdir_deep($directory . '/jms-serializer/metadata-2');
+        file_put_contents($directory . '/jms-metadir/Vendor.Foo.yml', 'Vendor\\Foo: {}');
+        file_put_contents($directory . '/jms-serializer/metadata-2/Vendor-Foo.cache.php', '<?php return null;');
+
+        SerializerService::clearCache(['cacheCmd' => 'all']);
+
+        self::assertDirectoryDoesNotExist($directory);
+    }
+
+    private function serializeProduct(): void
     {
         $serializerService = $this->get(SerializerService::class);
         $product = $serializerService->deserialize('{"tags":[]}', Product::class);
@@ -29,19 +93,5 @@ class SerializerServiceTest extends FunctionalTestCase
             ['title' => '', 'tags' => []],
             array_intersect_key(json_decode($serializerService->serialize($product), true), ['title' => 0, 'tags' => 0])
         );
-        self::assertDirectoryDoesNotExist(Environment::getVarPath() . '/cache/code/t3api/jms-metadir');
-        self::assertNotEmpty(glob(SerializerService::getSerializerCacheDirectory() . '/metadata-3/*.php'));
-    }
-
-    #[Test]
-    public function metadataGeneratedByPreviousVersionIsRemovedWithCaches(): void
-    {
-        $directory = Environment::getVarPath() . '/cache/code/t3api/jms-metadir';
-        GeneralUtility::mkdir_deep($directory);
-        file_put_contents($directory . '/Vendor.Foo.yml', 'Vendor\\Foo: {}');
-
-        SerializerService::clearCache(['cacheCmd' => 'all']);
-
-        self::assertDirectoryDoesNotExist($directory);
     }
 }
